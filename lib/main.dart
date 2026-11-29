@@ -12,6 +12,8 @@ import 'components/common/loading_screen.dart';
 import 'components/common/celebration_modal.dart';
 import 'components/common/username_setup_overlay.dart';
 import 'components/common/walkthrough_overlay.dart';
+import 'components/world/story_cutscene_overlay.dart';
+import 'models/story_model.dart';
 import 'models/walkthrough_step.dart';
 import 'pages/world_view_page.dart';
 import 'pages/habitat_care_page.dart';
@@ -402,11 +404,29 @@ class _DogtopiaRootState extends State<DogtopiaRoot>
               break;
           }
 
+          if (!_game.hasSeenStoryCutscene(StoryCatalog.chapters.first) &&
+              _game.pendingStoryCutscene == null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                _game.queueStoryCutscene(StoryCatalog.chapters.first);
+              }
+            });
+          }
+
           return Stack(
             fit: StackFit.expand,
             children: [
               activePage,
-              if (!_game.hasUsername)
+              if (_game.pendingStoryCutscene != null)
+                StoryCutsceneOverlay(
+                  key: ValueKey(
+                    '${_game.pendingStoryCutscene!.chapter.id}_${_game.pendingStoryCutscene!.isOutro}',
+                  ),
+                  chapter: _game.pendingStoryCutscene!.chapter,
+                  isOutro: _game.pendingStoryCutscene!.isOutro,
+                  onFinished: _game.dismissStoryCutscene,
+                )
+              else if (!_game.hasUsername)
                 UsernameSetupOverlay(
                   onConfirmUsername: (name) {
                     _game.setUsername(name);

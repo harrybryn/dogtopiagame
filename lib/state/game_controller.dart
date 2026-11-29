@@ -13,6 +13,7 @@ import '../models/walkthrough_step.dart';
 import '../models/celebration_event.dart';
 import '../models/island_model.dart';
 import '../models/progression_models.dart';
+import '../models/story_model.dart';
 import '../services/audio_service.dart';
 
 class GameController extends ChangeNotifier {
@@ -99,6 +100,17 @@ class GameController extends ChangeNotifier {
 
   // Offline income tracking
   int _lastIncomeTickAt = 0;
+
+  // Story Mode progression state
+  int _storyFeedCount = 0;
+  int _storyBakeCount = 0;
+  int _storyCollectCount = 0;
+  int _storyCareCount = 0;
+  int _storyBreedCount = 0;
+  Set<String> _claimedStoryObjectiveIds = {};
+  Set<String> _completedStoryChapterIds = {};
+  Set<String> _seenStoryCutsceneIds = {};
+  ({StoryChapter chapter, bool isOutro})? _pendingStoryCutscene;
 
   GameController({bool startWalkthrough = true}) {
     _walkthroughActive = startWalkthrough;
@@ -319,6 +331,14 @@ class GameController extends ChangeNotifier {
         (k, v) => MapEntry(k, v.map((o) => o.toJson()).toList()),
       ),
       'tasks': _tasks.map((t) => t.toJson()).toList(),
+      'storyFeedCount': _storyFeedCount,
+      'storyBakeCount': _storyBakeCount,
+      'storyCollectCount': _storyCollectCount,
+      'storyCareCount': _storyCareCount,
+      'storyBreedCount': _storyBreedCount,
+      'claimedStoryObjectiveIds': _claimedStoryObjectiveIds.toList()..sort(),
+      'completedStoryChapterIds': _completedStoryChapterIds.toList()..sort(),
+      'seenStoryCutsceneIds': _seenStoryCutsceneIds.toList()..sort(),
     };
   }
 
@@ -467,6 +487,28 @@ class GameController extends ChangeNotifier {
       _tasks = defaults;
     }
     _syncTasksFromState();
+
+    _storyFeedCount = (json['storyFeedCount'] as num?)?.toInt() ?? 0;
+    _storyBakeCount = (json['storyBakeCount'] as num?)?.toInt() ?? 0;
+    _storyCollectCount = (json['storyCollectCount'] as num?)?.toInt() ?? 0;
+    _storyCareCount = (json['storyCareCount'] as num?)?.toInt() ?? 0;
+    _storyBreedCount = (json['storyBreedCount'] as num?)?.toInt() ?? 0;
+    _claimedStoryObjectiveIds =
+        (json['claimedStoryObjectiveIds'] as List<dynamic>?)
+            ?.map((e) => e.toString())
+            .toSet() ??
+        {};
+    _completedStoryChapterIds =
+        (json['completedStoryChapterIds'] as List<dynamic>?)
+            ?.map((e) => e.toString())
+            .toSet() ??
+        {};
+    _seenStoryCutsceneIds =
+        (json['seenStoryCutsceneIds'] as List<dynamic>?)
+            ?.map((e) => e.toString())
+            .toSet() ??
+        {};
+    _pendingStoryCutscene = null;
 
     _selectedHabitatId = null;
     _selectedObstacleId = null;
@@ -722,6 +764,7 @@ class GameController extends ChangeNotifier {
     _selectedObstacleId = null;
     _addXp(200);
     SoundManager.instance.playLevelUp();
+    queueStoryCutscene(StoryCatalog.chapterForIsland(islandId));
     notifyListeners();
     return true;
   }
@@ -1332,6 +1375,7 @@ class GameController extends ChangeNotifier {
       startedAt: now,
       endsAt: breedingEndsAt,
     );
+    _storyBreedCount += 1;
 
     SoundManager.instance.playBake();
     notifyListeners();
@@ -1823,14 +1867,14 @@ class GameController extends ChangeNotifier {
   void _syncTasksFromState() {
     final allDogs = _placedHabitats.expand((h) => h.dogs).toList();
     if (allDogs.any((d) => d.feedProgress > 0 || d.level > 1)) {
-      _recordTaskProgress('Feed');
+      _recordTaskProgress('Feed', 1, true);
     }
     if (_placedHabitats.any(
         (h) => h.isFactory && (h.isBaking || h.readyToCollectDogfood || h.dogfoodAccumulated > 0))) {
-      _recordTaskProgress('Bake');
+      _recordTaskProgress('Bake', 1, true);
     }
     if (_placedHabitats.length > 2 || allDogs.length > 1) {
-      _recordTaskProgress('Build');
+      _recordTaskProgress('Build', 1, true);
     }
   }
 
@@ -1844,7 +1888,23 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _recordTaskProgress(String type, [int amount = 1]) {
+  void _recordTaskProgress(String type, [int amount = 1, bool fromSync = false]) {
+    if (!fromSync) {
+      switch (type) {
+        case 'Feed':
+          _storyFeedCount += amount;
+          break;
+        case 'Bake':
+          _storyBakeCount += amount;
+          break;
+        case 'Collect':
+          _storyCollectCount += amount;
+          break;
+        case 'Care':
+          _storyCareCount += amount;
+          break;
+      }
+    }
     for (final t in _tasks) {
       if (t.type == type && !t.done && t.progress < t.target) {
         t.progress = min(t.target, t.progress + amount);
@@ -1926,6 +1986,162 @@ class GameController extends ChangeNotifier {
       // Milestone rewards are claimable every 5 levels (Levels 5, 10, 15, ...)
       SoundManager.instance.playLevelUp();
     }
+  }
+
+  // ── Story Mode ─────────────────────────────────────────────────────────────
+
+  StoryChapter get activeStoryChapter {
+    for (final chapter in StoryCatalog.chapters) {
+      if (!_completedStoryChapterIds.contains(chapter.id)) {
+        return chapter;
+      }
+    }
+    return StoryCatalog.chapters.last;
+  }
+
+  bool get isStoryCompleted =>
+      _completedStoryChapterIds.length >= StoryCatalog.chapters.length;
+
+  int get completedStoryChaptersCount => _completedStoryChapterIds.length;
+
+  ({StoryChapter chapter, bool isOutro})? get pendingStoryCutscene =>
+      _pendingStoryCutscene;
+
+  bool hasSeenStoryCutscene(StoryChapter chapter, {bool isOutro = false}) {
+    final key = '${chapter.id}_${isOutro ? 'outro' : 'intro'}';
+    return _seenStoryCutsceneIds.contains(key);
+  }
+
+  void queueStoryCutscene(
+    StoryChapter chapter, {
+    bool isOutro = false,
+    bool force = false,
+  }) {
+    final key = '${chapter.id}_${isOutro ? 'outro' : 'intro'}';
+    if (!force && _seenStoryCutsceneIds.contains(key)) return;
+    _seenStoryCutsceneIds.add(key);
+    _pendingStoryCutscene = (chapter: chapter, isOutro: isOutro);
+    notifyListeners();
+  }
+
+  void dismissStoryCutscene() {
+    if (_pendingStoryCutscene == null) return;
+    _pendingStoryCutscene = null;
+    notifyListeners();
+  }
+
+  bool isStoryChapterUnlocked(StoryChapter chapter) {
+    return _unlockedIslandIds.contains(chapter.islandId) ||
+        chapter.chapterNumber <= activeStoryChapter.chapterNumber;
+  }
+
+  bool isStoryChapterCompleted(StoryChapter chapter) =>
+      _completedStoryChapterIds.contains(chapter.id);
+
+  bool isStoryObjectiveClaimed(StoryObjective obj) =>
+      _claimedStoryObjectiveIds.contains(obj.id);
+
+  int storyObjectiveProgress(StoryObjective obj) {
+    switch (obj.type) {
+      case StoryObjectiveType.feedCount:
+        return min(obj.targetValue, _storyFeedCount);
+      case StoryObjectiveType.bakeCount:
+        return min(obj.targetValue, _storyBakeCount);
+      case StoryObjectiveType.collectCoinsCount:
+        return min(obj.targetValue, _storyCollectCount);
+      case StoryObjectiveType.careCount:
+        return min(obj.targetValue, _storyCareCount);
+      case StoryObjectiveType.breedCount:
+        final count = _storyBreedCount + (_activeBreeding != null ? 1 : 0);
+        return min(obj.targetValue, count);
+      case StoryObjectiveType.unlockIsland:
+        return _unlockedIslandIds.contains(obj.targetId) ? 1 : 0;
+      case StoryObjectiveType.placeBuilding:
+        return _placedHabitats.any((h) => h.habitatId == obj.targetId) ? 1 : 0;
+      case StoryObjectiveType.adoptBreed:
+        return _placedHabitats
+                .expand((h) => h.dogs)
+                .any((d) => obj.targetIds.contains(d.breedId))
+            ? 1
+            : 0;
+      case StoryObjectiveType.raiseDogStage:
+        return _placedHabitats
+                .expand((h) => h.dogs)
+                .any((d) => d.level >= obj.targetValue)
+            ? 1
+            : 0;
+      case StoryObjectiveType.playerLevel:
+        return min(obj.targetValue, _level);
+    }
+  }
+
+  bool isStoryObjectiveReady(StoryObjective obj) =>
+      !isStoryObjectiveClaimed(obj) &&
+      storyObjectiveProgress(obj) >= obj.targetValue;
+
+  int chapterClaimedCount(StoryChapter chapter) =>
+      chapter.objectives.where(isStoryObjectiveClaimed).length;
+
+  StoryObjective? get currentStoryObjective {
+    final chapter = activeStoryChapter;
+    for (final obj in chapter.objectives) {
+      if (isStoryObjectiveReady(obj)) return obj;
+    }
+    for (final obj in chapter.objectives) {
+      if (!isStoryObjectiveClaimed(obj)) return obj;
+    }
+    return null;
+  }
+
+  int get unclaimedStoryRewardsCount {
+    int count = 0;
+    for (final chapter in StoryCatalog.chapters) {
+      if (!isStoryChapterUnlocked(chapter)) continue;
+      for (final obj in chapter.objectives) {
+        if (isStoryObjectiveReady(obj)) count++;
+      }
+    }
+    return count;
+  }
+
+  bool claimStoryObjective(String objectiveId) {
+    StoryChapter? owningChapter;
+    StoryObjective? targetObjective;
+    for (final chapter in StoryCatalog.chapters) {
+      for (final obj in chapter.objectives) {
+        if (obj.id == objectiveId) {
+          owningChapter = chapter;
+          targetObjective = obj;
+          break;
+        }
+      }
+      if (targetObjective != null) break;
+    }
+    if (owningChapter == null || targetObjective == null) return false;
+    if (!isStoryObjectiveReady(targetObjective)) return false;
+
+    _claimedStoryObjectiveIds.add(targetObjective.id);
+    _coins += targetObjective.rewardCoins;
+    _crystals += targetObjective.rewardCrystals;
+    _kibble += targetObjective.rewardKibble;
+    if (targetObjective.rewardXp > 0) _addXp(targetObjective.rewardXp);
+    SoundManager.instance.playQuestReward();
+
+    final allClaimed = owningChapter.objectives.every(isStoryObjectiveClaimed);
+    if (allClaimed && !_completedStoryChapterIds.contains(owningChapter.id)) {
+      _completedStoryChapterIds.add(owningChapter.id);
+      _coins += owningChapter.completionCoins;
+      _crystals += owningChapter.completionCrystals;
+      _kibble += owningChapter.completionKibble;
+      if (owningChapter.completionXp > 0) {
+        _addXp(owningChapter.completionXp);
+      }
+      SoundManager.instance.playLevelUp();
+      queueStoryCutscene(owningChapter, isOutro: true);
+    }
+
+    notifyListeners();
+    return true;
   }
 
   @override

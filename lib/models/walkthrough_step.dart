@@ -75,7 +75,7 @@ class WalkthroughStep {
       id: WalkthroughStepId.welcome,
       title: 'WELCOME TO DOGTOPIA!',
       message:
-          "Greetings, Keeper! I'm Merlin the Dog Wizard. Let me give you a quick tour so your puppy paradise thrives!",
+          "Greetings, Keeper! I'm Elder Barnaby the Dog Wizard. Let me give you a quick tour so your puppy paradise thrives!",
       requiredRoute: 'world',
       isCenterModal: true,
       ctaLabel: "LET'S GO!",
@@ -233,12 +233,12 @@ class WalkthroughStep {
     ),
     WalkthroughStep(
       id: WalkthroughStepId.graduation,
-      title: 'YOU ARE READY!',
+      title: 'BEGIN YOUR STORY!',
       message:
-          "You've mastered the basics of Dogtopia! Claim my wizard's starter gift and build the ultimate puppy island!",
+          "You've mastered the basics, {player}! Claim my starter gift and follow the Story Quest tracker in the top-right to restore all 6 islands!",
       requiredRoute: 'world',
       isCenterModal: true,
-      ctaLabel: 'CLAIM & PLAY!',
+      ctaLabel: 'START CHAPTER 1!',
     ),
   ];
 }

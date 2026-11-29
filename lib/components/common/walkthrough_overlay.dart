@@ -43,6 +43,10 @@ class _WalkthroughOverlayState extends State<WalkthroughOverlay>
   int _activeWordIndex = -1;
   bool _sawSpeechBoundary = false;
   Timer? _immersiveTimer;
+  Timer? _safetyUnlockTimer;
+
+  bool get _isVoiceReading =>
+      WizardVoiceService.instance.enabled && _activeWordIndex >= 0;
 
   GlobalKey _nextButtonKeyFor(WalkthroughStepId id) =>
       _nextButtonKeys.putIfAbsent(id, GlobalKey.new);
@@ -109,6 +113,7 @@ class _WalkthroughOverlayState extends State<WalkthroughOverlay>
 
   void _startImmersiveReading(WalkthroughStep step) {
     _immersiveTimer?.cancel();
+    _safetyUnlockTimer?.cancel();
     WizardVoiceService.instance.stop();
     final text = _personalizedMessage(step);
     final matches = RegExp(r'\S+').allMatches(text).toList();
@@ -144,11 +149,22 @@ class _WalkthroughOverlayState extends State<WalkthroughOverlay>
       },
       onComplete: () {
         _immersiveTimer?.cancel();
+        _safetyUnlockTimer?.cancel();
         if (mounted) setState(() => _activeWordIndex = -1);
       },
     );
 
-    _immersiveTimer = Timer.periodic(const Duration(milliseconds: 260), (t) {
+    // Safety unlock in case the browser speech engine fails to fire onend
+    final estimatedMs = matches.length * 420 + 3500;
+    _safetyUnlockTimer = Timer(Duration(milliseconds: estimatedMs), () {
+      if (!mounted) return;
+      _immersiveTimer?.cancel();
+      if (_activeWordIndex >= 0) {
+        setState(() => _activeWordIndex = -1);
+      }
+    });
+
+    _immersiveTimer = Timer.periodic(const Duration(milliseconds: 350), (t) {
       if (!mounted) {
         t.cancel();
         return;
@@ -492,8 +508,8 @@ class _WalkthroughOverlayState extends State<WalkthroughOverlay>
           ),
         ),
 
-        // 2. Tap blockers outside the clickable action target (or full screen if info-only step)
-        if (allowPassthrough)
+        // 2. Tap blockers outside the clickable action target (lock all taps while voice is reading)
+        if (allowPassthrough && !_isVoiceReading)
           ..._buildPassthroughBlockers(passthroughRect, screenSize)
         else
           Positioned.fill(
@@ -530,7 +546,7 @@ class _WalkthroughOverlayState extends State<WalkthroughOverlay>
                   key: ValueKey('dialogue_${step.id.name}'),
                   child: _buildWizardDialogueBar(
                     step: step,
-                    showNextButton: showNextFallback,
+                    showNextButton: showNextFallback && !_isVoiceReading,
                   ),
                 ),
               ),
@@ -538,8 +554,9 @@ class _WalkthroughOverlayState extends State<WalkthroughOverlay>
           ),
         ),
 
-        // 4. Smoothly gliding, bouncing GenericArrow pointing directly at the action target (or NEXT after task completion)
-        if (arrowTargetRect != null &&
+        // 4. Smoothly gliding, bouncing GenericArrow appears only after voice finishes
+        if (!_isVoiceReading &&
+            arrowTargetRect != null &&
             arrowDir != WalkthroughArrowDirection.none)
           _buildBouncingArrow(arrowTargetRect, arrowDir, screenSize),
       ],

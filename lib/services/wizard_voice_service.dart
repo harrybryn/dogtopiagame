@@ -6,12 +6,12 @@ class WizardVoiceService {
   static final WizardVoiceService instance = WizardVoiceService._();
   WizardVoiceService._();
 
-  bool enabled = false;
+  bool enabled = true;
 
   void playWordBlip(int wordIndex) {
     if (!enabled || !SoundManager.instance.sfxEnabled) return;
     if (wordIndex == 0) {
-      SoundManager.instance.playDogBark(isPuppy: true, force: true);
+      SoundManager.instance.playDogBark(isPuppy: false, force: true);
     }
     playWizardBlipImpl(
       volume: SoundManager.instance.sfxVolume.clamp(0.35, 1.0),
@@ -21,6 +21,9 @@ class WizardVoiceService {
 
   void speak(
     String text, {
+    double? pitch,
+    double? rate,
+    String voiceStyle = 'wizard',
     void Function(int charIndex)? onBoundary,
     void Function()? onComplete,
   }) {
@@ -28,6 +31,9 @@ class WizardVoiceService {
     speakWizardTextImpl(
       text,
       volume: SoundManager.instance.sfxVolume.clamp(0.25, 1.0),
+      pitch: pitch,
+      rate: rate,
+      voiceStyle: voiceStyle,
       onBoundary: onBoundary,
       onComplete: onComplete,
     );

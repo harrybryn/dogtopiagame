@@ -7,6 +7,7 @@ import '../../models/dog_model.dart';
 import '../../models/dog_evolution.dart';
 import '../common/hover_scale.dart';
 import '../../models/walkthrough_step.dart';
+import '../../models/story_model.dart';
 import '../../services/social_service.dart';
 
 class WorldHUD extends StatelessWidget {
@@ -26,6 +27,8 @@ class WorldHUD extends StatelessWidget {
   final Function(HabitatModel) onOpenHabitatInfo;
   final VoidCallback onDeselectHabitat;
   final VoidCallback? onOpenIslands;
+  final VoidCallback? onOpenStory;
+  final void Function(StoryObjective objective)? onStoryObjectiveAction;
 
   const WorldHUD({
     super.key,
@@ -45,7 +48,239 @@ class WorldHUD extends StatelessWidget {
     required this.onOpenHabitatInfo,
     required this.onDeselectHabitat,
     this.onOpenIslands,
+    this.onOpenStory,
+    this.onStoryObjectiveAction,
   });
+
+  Widget _buildStoryChapterPill({required bool isCompact}) {
+    final chapter = game.activeStoryChapter;
+    final done = game.chapterClaimedCount(chapter);
+    final total = chapter.objectives.length;
+    final unclaimed = game.unclaimedStoryRewardsCount;
+    final currentObj = game.currentStoryObjective;
+    final isReady =
+        currentObj != null && game.isStoryObjectiveReady(currentObj);
+    final progress = currentObj != null
+        ? game.storyObjectiveProgress(currentObj)
+        : 0;
+
+    return Container(
+      constraints: BoxConstraints(maxWidth: isCompact ? 236 : 300),
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompact ? 9 : 11,
+        vertical: isCompact ? 7 : 9,
+      ),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFFFBF2), Color(0xFFFAECD5)],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isReady ? const Color(0xFF10B981) : chapter.accentColor,
+          width: 2.2,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x4D000000),
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Header: Guardian portrait + Chapter title + Journal button
+          HoverScale(
+            scale: 1.03,
+            onTap: onOpenStory,
+            tooltip: 'Open Story Journal (All 6 Chapters)',
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: isCompact ? 26 : 30,
+                  height: isCompact ? 26 : 30,
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF3C7),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: chapter.accentColor, width: 1.6),
+                  ),
+                  child: Image.asset(
+                    chapter.guardianPortraitAsset,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        game.isStoryCompleted
+                            ? 'STORY COMPLETE!'
+                            : 'CHAPTER ${chapter.chapterNumber} • $done/$total',
+                        style: TextStyle(
+                          color: const Color(0xFFB45309),
+                          fontFamily: 'Lilita One',
+                          fontSize: isCompact ? 10 : 10.5,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                      Text(
+                        chapter.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: const Color(0xFF3B1404),
+                          fontFamily: 'Lilita One',
+                          fontSize: isCompact ? 12 : 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF78350F),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.auto_stories_rounded,
+                        size: 12,
+                        color: Color(0xFFFDE68A),
+                      ),
+                      if (unclaimed > 0) ...[
+                        const SizedBox(width: 3),
+                        Text(
+                          '$unclaimed',
+                          style: const TextStyle(
+                            color: Color(0xFF6EE7B7),
+                            fontFamily: 'Lilita One',
+                            fontSize: 10.5,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Active Next Objective + Direct Action Button
+          if (currentObj != null && !game.isStoryCompleted) ...[
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: isReady
+                    ? const Color(0xFFD1FAE5)
+                    : const Color(0xFFFDF3DF),
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(
+                  color: isReady
+                      ? const Color(0xFF10B981)
+                      : const Color(0xFFE5C89B),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          isReady
+                              ? 'Ready: ${currentObj.title}'
+                              : 'Next: ${currentObj.title} ($progress/${currentObj.targetValue})',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: isReady
+                                ? const Color(0xFF065F46)
+                                : const Color(0xFF3B1404),
+                            fontFamily: 'Lilita One',
+                            fontSize: isCompact ? 10.5 : 11.5,
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          isReady
+                              ? 'Tap CLAIM to collect your story reward!'
+                              : currentObj.howToHint,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: isReady
+                                ? const Color(0xFF047857)
+                                : const Color(0xFF78350F),
+                            fontFamily: 'Fredoka',
+                            fontWeight: FontWeight.w600,
+                            fontSize: isCompact ? 9.5 : 10.5,
+                            height: 1.2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  HoverScale(
+                    scale: 1.07,
+                    onTap: () {
+                      if (isReady) {
+                        game.claimStoryObjective(currentObj.id);
+                      } else if (onStoryObjectiveAction != null) {
+                        onStoryObjectiveAction!(currentObj);
+                      } else {
+                        onOpenStory?.call();
+                      }
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: isReady
+                              ? const [Color(0xFF10B981), Color(0xFF059669)]
+                              : const [Color(0xFFF59E0B), Color(0xFFD97706)],
+                        ),
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: Text(
+                        isReady ? 'CLAIM' : currentObj.actionLabel,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontFamily: 'Lilita One',
+                          fontSize: 10.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 
   String _fmt(int n) => GameController.formatCoins(n);
 
@@ -191,6 +426,14 @@ class WorldHUD extends StatelessWidget {
             ],
           ),
         ),
+
+        // ── GUIDED STORY QUEST TRACKER (Top-Right below Resource Bar) ──
+        if (onOpenStory != null && game.walkthroughCompleted)
+          Positioned(
+            top: isCompact ? (xpBarH + 18) : (pillH + 28),
+            right: 14,
+            child: _buildStoryChapterPill(isCompact: isCompact),
+          ),
 
         // ── LEFT COLUMN BADGES (GOALS, PROGRESS, SOCIAL) Enlarged with Hover ──
         Positioned(

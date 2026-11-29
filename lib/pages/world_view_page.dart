@@ -5,6 +5,7 @@ import '../state/game_controller.dart';
 import '../models/habitat_model.dart';
 import '../models/habitat_catalog.dart';
 import '../models/island_model.dart';
+import '../models/story_model.dart';
 import '../models/dog_model.dart';
 import '../models/dog_evolution.dart';
 import '../components/common/hover_scale.dart';
@@ -13,6 +14,7 @@ import '../components/world/world_isometric_grid.dart';
 import '../components/world/world_hud.dart';
 import '../components/world/build_shop_dialog.dart';
 import '../components/world/goals_dialog.dart';
+import '../components/world/story_journal_dialog.dart';
 import '../components/world/inbox_dialog.dart';
 import '../components/world/progress_dialog.dart';
 import '../components/world/ranking_dialog.dart';
@@ -817,32 +819,7 @@ class _WorldViewPageState extends State<WorldViewPage>
                                   WorldHUD(
                                     game: widget.game,
                                     walkthroughKeys: widget.walkthroughKeys,
-                                    onOpenBuild: () {
-                                      widget.game.setShopDialogOpen(true);
-                                      showDialog(
-                                        context: context,
-                                        builder: (_) => BuildShopDialog(
-                                          game: widget.game,
-                                          onSelectBuildingToPlace: (item) =>
-                                              _startPlacing(item),
-                                          onSelectHabitatForDog: (dog) {
-                                            setState(() {
-                                              _adoptingDogItem = dog;
-                                              _transferringDog = null;
-                                              _transferFromHabitatId = null;
-                                              _placingItem = null;
-                                              _movingHabitatId = null;
-                                            });
-                                          },
-                                          onAdoptDog: (dog, habId) =>
-                                              widget.game.adoptDog(dog, habId),
-                                        ),
-                                      ).then((_) {
-                                        widget.game.setShopDialogOpen(false);
-                                        widget.game
-                                            .markWalkthroughShopVisited();
-                                      });
-                                    },
+                                    onOpenBuild: _openBuildShop,
                                     onOpenGoals: () {
                                       showDialog(
                                         context: context,
@@ -915,6 +892,18 @@ class _WorldViewPageState extends State<WorldViewPage>
                                     onOpenCollection: () =>
                                         widget.onNavigate('collection'),
                                     onOpenIslands: _openIslandOverview,
+                                    onOpenStory: () {
+                                      showDialog(
+                                        context: context,
+                                        builder: (_) => StoryJournalDialog(
+                                          game: widget.game,
+                                          onGoToObjective:
+                                              _handleStoryObjectiveAction,
+                                        ),
+                                      );
+                                    },
+                                    onStoryObjectiveAction:
+                                        _handleStoryObjectiveAction,
                                     onOpenHabitatCare: (hab, [dogIndex = 0]) {
                                       if (hab.isFactory) {
                                         widget.onNavigate(
@@ -1023,6 +1012,110 @@ class _WorldViewPageState extends State<WorldViewPage>
         },
       ),
     );
+  }
+
+  void _openBuildShop() {
+    widget.game.setShopDialogOpen(true);
+    showDialog(
+      context: context,
+      builder: (_) => BuildShopDialog(
+        game: widget.game,
+        onSelectBuildingToPlace: (item) => _startPlacing(item),
+        onSelectHabitatForDog: (dog) {
+          setState(() {
+            _adoptingDogItem = dog;
+            _transferringDog = null;
+            _transferFromHabitatId = null;
+            _placingItem = null;
+            _movingHabitatId = null;
+          });
+        },
+        onAdoptDog: (dog, habId) => widget.game.adoptDog(dog, habId),
+      ),
+    ).then((_) {
+      widget.game.setShopDialogOpen(false);
+      widget.game.markWalkthroughShopVisited();
+    });
+  }
+
+  void _handleStoryObjectiveAction(StoryObjective obj) {
+    switch (obj.type) {
+      case StoryObjectiveType.feedCount:
+      case StoryObjectiveType.careCount:
+      case StoryObjectiveType.raiseDogStage:
+        final habWithDogs = widget.game.placedHabitats.firstWhere(
+          (h) => h.dogs.isNotEmpty && !h.underConstruction,
+          orElse: () =>
+              HabitatModel(id: '', habitatId: '', name: '', col: 0, row: 0),
+        );
+        if (habWithDogs.id.isNotEmpty) {
+          widget.game.switchIsland(habWithDogs.islandId);
+          widget.onNavigate(
+            'habitat',
+            args: {'habitat': habWithDogs, 'initialDogIndex': 0},
+          );
+        } else {
+          _openBuildShop();
+        }
+        break;
+      case StoryObjectiveType.bakeCount:
+        final factory = widget.game.placedHabitats.firstWhere(
+          (h) => h.isFactory && !h.underConstruction,
+          orElse: () =>
+              HabitatModel(id: '', habitatId: '', name: '', col: 0, row: 0),
+        );
+        if (factory.id.isNotEmpty) {
+          widget.game.switchIsland(factory.islandId);
+          widget.onNavigate('factory', args: {'habitat': factory});
+        } else {
+          _openBuildShop();
+        }
+        break;
+      case StoryObjectiveType.collectCoinsCount:
+        final coinHab = widget.game.placedHabitats.firstWhere(
+          (h) => h.coinsAccumulated > 0 && !h.underConstruction,
+          orElse: () =>
+              HabitatModel(id: '', habitatId: '', name: '', col: 0, row: 0),
+        );
+        if (coinHab.id.isNotEmpty) {
+          widget.game.switchIsland(coinHab.islandId);
+          widget.game.collectCoins(coinHab.id);
+          _showLotToast(
+            message: 'Collected Paw Coins from ${coinHab.name}!',
+            isError: false,
+          );
+        } else {
+          _showLotToast(
+            message:
+                'Wait a moment for your habitats to earn coins, then tap the coin bubble!',
+            isError: false,
+          );
+        }
+        break;
+      case StoryObjectiveType.unlockIsland:
+        _openIslandOverview();
+        break;
+      case StoryObjectiveType.placeBuilding:
+      case StoryObjectiveType.adoptBreed:
+        _openBuildShop();
+        break;
+      case StoryObjectiveType.breedCount:
+        if (widget.game.hasBuiltBreedingDen) {
+          widget.onNavigate('breeding');
+        } else {
+          _openBuildShop();
+        }
+        break;
+      case StoryObjectiveType.playerLevel:
+        showDialog(
+          context: context,
+          builder: (_) => StoryJournalDialog(
+            game: widget.game,
+            onGoToObjective: _handleStoryObjectiveAction,
+          ),
+        );
+        break;
+    }
   }
 
   Widget _buildIslandsOverview(double w, double h, double t) {
@@ -1522,6 +1615,47 @@ class _WorldViewPageState extends State<WorldViewPage>
                     ),
                   ],
                 ),
+              Positioned(
+                top: 12,
+                child: Builder(
+                  builder: (_) {
+                    final ch = StoryCatalog.chapterForIsland(island.id);
+                    final chDone = widget.game.isStoryChapterCompleted(ch);
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xEE2A1205),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: ch.accentColor, width: 2.5),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            chDone
+                                ? Icons.verified_rounded
+                                : Icons.auto_stories_rounded,
+                            color: ch.accentColor,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'CH.${ch.chapterNumber}: ${ch.title.toUpperCase()}',
+                            style: const TextStyle(
+                              color: Color(0xFFFFFBF2),
+                              fontFamily: 'Lilita One',
+                              fontSize: 18,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
             ],
           ),
         ),

@@ -67,6 +67,7 @@ flutter:
   assets:
     - assets/ui/
     - assets/images/
+    - assets/story/
     - assets/buildings/
     - assets/dogs/
     - assets/habitats/

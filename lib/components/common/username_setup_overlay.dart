@@ -74,6 +74,13 @@ class _UsernameSetupOverlayState extends State<UsernameSetupOverlay>
 
   Future<void> _handleExistingLogin() async {
     if (_isChecking || widget.onLoginExistingAccount == null) return;
+    if (!CloudSaveService.instance.isAvailable) {
+      setState(() {
+        _errorText =
+            'Google Cloud Save requires SUPABASE_URL and SUPABASE_ANON_KEY to be configured.';
+      });
+      return;
+    }
     setState(() {
       _isChecking = true;
       _errorText = null;
@@ -248,110 +255,128 @@ class _UsernameSetupOverlayState extends State<UsernameSetupOverlay>
                           ],
                           const SizedBox(height: 20),
 
-                          // Start CTA
-                          HoverScale(
-                            scale: 1.06,
-                            onTap: _isChecking ? null : _submit,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 34, vertical: 13),
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    Color(0xFF34D399),
-                                    Color(0xFF059669),
-                                  ],
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
+                          // Start CTA + Google Login (matched width)
+                          IntrinsicWidth(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                HoverScale(
+                                  scale: 1.04,
+                                  onTap: _isChecking ? null : _submit,
+                                  child: Container(
+                                    alignment: Alignment.center,
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 28, vertical: 13),
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(
+                                        colors: [
+                                          Color(0xFF34D399),
+                                          Color(0xFF059669),
+                                        ],
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                      ),
+                                      borderRadius: BorderRadius.circular(18),
+                                      border: Border.all(
+                                          color: const Color(0xFFFEF08A),
+                                          width: 2.2),
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color: Color(0x66064E3B),
+                                          blurRadius: 10,
+                                          offset: Offset(0, 4),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Text(
+                                      _isChecking
+                                          ? 'CHECKING...'
+                                          : 'START MY ISLAND',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontFamily: 'Lilita One',
+                                        fontSize: 17.5,
+                                        letterSpacing: 0.9,
+                                        decoration: TextDecoration.none,
+                                        shadows: [
+                                          Shadow(
+                                            color: Color(0x80000000),
+                                            offset: Offset(0, 1.5),
+                                            blurRadius: 2,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                                borderRadius: BorderRadius.circular(18),
-                                border: Border.all(
-                                    color: const Color(0xFFFEF08A), width: 2.2),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Color(0x66064E3B),
-                                    blurRadius: 10,
-                                    offset: Offset(0, 4),
+                                if (widget.onLoginExistingAccount != null) ...[
+                                  const SizedBox(height: 12),
+                                  HoverScale(
+                                    scale: 1.025,
+                                    onTap: _isChecking
+                                        ? null
+                                        : _handleExistingLogin,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 18, vertical: 11),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(
+                                          color: const Color(0xFFE5E7EB),
+                                          width: 1.5,
+                                        ),
+                                        boxShadow: const [
+                                          BoxShadow(
+                                            color: Color(0x40000000),
+                                            blurRadius: 10,
+                                            offset: Offset(0, 4),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          SizedBox(
+                                            width: 20,
+                                            height: 20,
+                                            child: CustomPaint(
+                                              painter: GoogleLogoPainter(),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Flexible(
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: Text(
+                                                CloudSaveService
+                                                        .instance
+                                                        .isSignedIn
+                                                    ? 'Switch Google Account'
+                                                    : 'Already have an account? Log in with Google',
+                                                maxLines: 1,
+                                                style: const TextStyle(
+                                                  color: Color(0xFF1F2937),
+                                                  fontFamily: 'Fredoka',
+                                                  fontWeight: FontWeight.w800,
+                                                  fontSize: 13.5,
+                                                  letterSpacing: 0.2,
+                                                  decoration:
+                                                      TextDecoration.none,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ],
-                              ),
-                              child: Text(
-                                _isChecking ? 'CHECKING...' : 'START MY ISLAND',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontFamily: 'Lilita One',
-                                  fontSize: 17.5,
-                                  letterSpacing: 0.9,
-                                  decoration: TextDecoration.none,
-                                  shadows: [
-                                    Shadow(
-                                      color: Color(0x80000000),
-                                      offset: Offset(0, 1.5),
-                                      blurRadius: 2,
-                                    ),
-                                  ],
-                                ),
-                              ),
+                              ],
                             ),
                           ),
-                          if (widget.onLoginExistingAccount != null &&
-                              CloudSaveService.instance.isAvailable &&
-                              !CloudSaveService.instance.isSignedIn) ...[
-                            const SizedBox(height: 12),
-                            HoverScale(
-                              scale: 1.025,
-                              onTap: _isChecking ? null : _handleExistingLogin,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 10),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: const Color(0xFFE5E7EB),
-                                    width: 1.5,
-                                  ),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Color(0x40000000),
-                                      blurRadius: 10,
-                                      offset: Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CustomPaint(
-                                        painter: GoogleLogoPainter(),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    const Flexible(
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(
-                                          'Already have an account? Log in with Google',
-                                          maxLines: 1,
-                                          style: TextStyle(
-                                            color: Color(0xFF1F2937),
-                                            fontFamily: 'Fredoka',
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 13.5,
-                                            letterSpacing: 0.2,
-                                            decoration: TextDecoration.none,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
                         ],
                       ),
                     ),
