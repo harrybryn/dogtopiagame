@@ -70,6 +70,45 @@ class DogtopiaApp extends StatelessWidget {
         ),
       ),
       home: const DogtopiaRoot(),
+      builder: (context, child) {
+        if (child == null) return const SizedBox.shrink();
+        final mq = MediaQuery.of(context);
+        final isPhonePortrait =
+            mq.size.height > mq.size.width && mq.size.width < 600;
+        if (!isPhonePortrait) return child;
+
+        // Automatically tilt into landscape on mobile portrait viewports
+        // (e.g. Messenger in-app browser or mobile web before rotation).
+        final rotatedMq = mq.copyWith(
+          size: Size(mq.size.height, mq.size.width),
+          padding: EdgeInsets.only(
+            left: mq.padding.top,
+            top: mq.padding.right,
+            right: mq.padding.bottom,
+            bottom: mq.padding.left,
+          ),
+          viewPadding: EdgeInsets.only(
+            left: mq.viewPadding.top,
+            top: mq.viewPadding.right,
+            right: mq.viewPadding.bottom,
+            bottom: mq.viewPadding.left,
+          ),
+          viewInsets: EdgeInsets.only(
+            left: mq.viewInsets.top,
+            top: mq.viewInsets.right,
+            right: mq.viewInsets.bottom,
+            bottom: mq.viewInsets.left,
+          ),
+        );
+
+        return RotatedBox(
+          quarterTurns: 1,
+          child: MediaQuery(
+            data: rotatedMq,
+            child: child,
+          ),
+        );
+      },
     );
   }
 }

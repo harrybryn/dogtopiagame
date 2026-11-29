@@ -5,7 +5,10 @@ import 'package:dogtopia/pages/world_view_page.dart';
 import 'package:dogtopia/pages/habitat_care_page.dart';
 import 'package:dogtopia/pages/dog_factory_inside_page.dart';
 import 'package:dogtopia/components/world/goals_dialog.dart';
+import 'package:dogtopia/components/common/celebration_modal.dart';
 import 'package:dogtopia/components/world/progress_dialog.dart';
+import 'package:dogtopia/components/world/story_journal_dialog.dart';
+import 'package:dogtopia/models/celebration_event.dart';
 import 'package:dogtopia/components/world/social_dialog.dart';
 import 'package:dogtopia/components/world/ranking_dialog.dart';
 import 'package:dogtopia/components/world/settings_dialog.dart';
@@ -218,6 +221,7 @@ void main() {
     final dialogs = <Widget>[
       GoalsDialog(game: game),
       ProgressDialog(game: game),
+      StoryJournalDialog(game: game),
       SocialDialog(),
       RankingDialog(),
       SettingsDialog(game: game),
@@ -234,6 +238,39 @@ void main() {
         tester.takeException(),
         isNull,
         reason: '${dialog.runtimeType} threw at 640x360',
+      );
+    }
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 120));
+    game.dispose();
+  });
+
+  testWidgets('CelebrationModal fits all 3 event types at 640x360',
+      (tester) async {
+    tester.view.physicalSize = const Size(640, 360);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final game = GameController(startWalkthrough: false);
+    final dog = game.placedHabitats.first.dogs.first;
+    final events = <CelebrationEvent>[
+      DogLevelUpCelebration.fromDog(dog),
+      DogEvolutionCelebration.fromDog(dog, previousStage: 'Puppy'),
+      PlayerLevelUpCelebration.forLevel(5),
+    ];
+
+    for (final event in events) {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: CelebrationModal(event: event, onDismiss: () {}),
+        ),
+      ));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: '${event.runtimeType} threw at 640x360',
       );
     }
 

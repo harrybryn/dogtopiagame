@@ -691,6 +691,8 @@ class _WalkthroughOverlayState extends State<WalkthroughOverlay>
     required WalkthroughStep step,
     required bool showNextButton,
   }) {
+    final media = MediaQuery.of(context);
+    final isCompact = media.size.height < 500 || media.size.width < 680;
     final stepNum = widget.game.walkthroughStepIndex + 1;
     final total = widget.game.walkthroughTotalSteps;
 
@@ -700,16 +702,27 @@ class _WalkthroughOverlayState extends State<WalkthroughOverlay>
       children: [
         // Main Wooden/Parchment Speech Card
         Container(
-          margin: const EdgeInsets.only(left: 72, top: 20),
-          padding: const EdgeInsets.fromLTRB(96, 18, 22, 18),
+          margin: EdgeInsets.only(
+            left: isCompact ? 46 : 72,
+            top: isCompact ? 10 : 20,
+          ),
+          padding: EdgeInsets.fromLTRB(
+            isCompact ? 62 : 96,
+            isCompact ? 12 : 18,
+            isCompact ? 14 : 22,
+            isCompact ? 12 : 18,
+          ),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               colors: [Color(0xFFFFFBEB), Color(0xFFFEF3C7), Color(0xFFFDE68A)],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             ),
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: const Color(0xFF78350F), width: 4.0),
+            borderRadius: BorderRadius.circular(isCompact ? 20 : 26),
+            border: Border.all(
+              color: const Color(0xFF78350F),
+              width: isCompact ? 3.2 : 4.0,
+            ),
             boxShadow: const [
               BoxShadow(
                 color: Color(0xCC000000),
@@ -860,8 +873,8 @@ class _WalkthroughOverlayState extends State<WalkthroughOverlay>
                 flipX: true,
                 child: Image.asset(
                   'assets/ui/DogWizard.png',
-                  width: 158,
-                  height: 174,
+                  width: isCompact ? 102 : 158,
+                  height: isCompact ? 112 : 174,
                   fit: BoxFit.contain,
                   filterQuality: FilterQuality.high,
                 ),
@@ -875,11 +888,12 @@ class _WalkthroughOverlayState extends State<WalkthroughOverlay>
 
   String _personalizedMessage(WalkthroughStep step) {
     final name = widget.game.playerUsername;
-    if (name.isEmpty) return step.message;
-    if (step.id == WalkthroughStepId.welcome) {
-      return step.message.replaceFirst('Keeper', name);
+    final displayName = name.isNotEmpty ? name : 'Keeper';
+    var msg = step.message.replaceAll('{player}', displayName);
+    if (name.isNotEmpty && step.id == WalkthroughStepId.welcome) {
+      msg = msg.replaceFirst('Keeper', name);
     }
-    return step.message;
+    return msg;
   }
 
   Widget _buildCenterModal(
@@ -887,6 +901,7 @@ class _WalkthroughOverlayState extends State<WalkthroughOverlay>
     WalkthroughStep step,
     Size screenSize,
   ) {
+    final isCompact = screenSize.height < 520 || screenSize.width < 640;
     final isGraduation = step.id == WalkthroughStepId.graduation;
     final showGiftPreview =
         isGraduation && !widget.game.walkthroughRewardClaimed;
@@ -897,7 +912,7 @@ class _WalkthroughOverlayState extends State<WalkthroughOverlay>
       child: Container(
         color: Colors.black.withValues(alpha: 0.72),
         alignment: Alignment.center,
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(isCompact ? 12 : 20),
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0.92, end: 1.0),
           duration: const Duration(milliseconds: 340),
@@ -905,16 +920,22 @@ class _WalkthroughOverlayState extends State<WalkthroughOverlay>
           builder: (context, scale, child) {
             return Transform.scale(scale: scale, child: child);
           },
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.topCenter,
-              children: [
-                // Modal Card
-                Container(
-                  margin: const EdgeInsets.only(top: 86),
-                  padding: const EdgeInsets.fromLTRB(32, 102, 32, 28),
+          child: SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: isCompact ? 500 : 640),
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.topCenter,
+                children: [
+                  // Modal Card
+                  Container(
+                    margin: EdgeInsets.only(top: isCompact ? 48 : 86),
+                    padding: EdgeInsets.fromLTRB(
+                      isCompact ? 20 : 32,
+                      isCompact ? 56 : 102,
+                      isCompact ? 20 : 32,
+                      isCompact ? 16 : 28,
+                    ),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
                       colors: [
@@ -996,16 +1017,15 @@ class _WalkthroughOverlayState extends State<WalkthroughOverlay>
                             border: Border.all(
                                 color: const Color(0xFFD97706), width: 1.6),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          child: Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 14,
+                            runSpacing: 6,
                             children: [
                               _buildRewardChip(
                                   'assets/ui/coins.png', '+500 Coins'),
-                              const SizedBox(width: 16),
                               _buildRewardChip(
                                   'assets/ui/diamonds.png', '+5 Crystals'),
-                              const SizedBox(width: 16),
                               _buildRewardChip(
                                   'assets/ui/icon_star.png', '+100 XP'),
                             ],
@@ -1062,9 +1082,9 @@ class _WalkthroughOverlayState extends State<WalkthroughOverlay>
                   ),
                 ),
 
-                // Floating Merlin the Dog Wizard on top of the modal
+                // Floating Barnaby the Dog Wizard on top of the modal
                 Positioned(
-                  top: -22,
+                  top: isCompact ? -10 : -22,
                   child: AnimatedBuilder(
                     animation: _bobController,
                     builder: (context, child) {
@@ -1076,8 +1096,8 @@ class _WalkthroughOverlayState extends State<WalkthroughOverlay>
                     },
                     child: Image.asset(
                       'assets/ui/DogWizard.png',
-                      width: 196,
-                      height: 200,
+                      width: isCompact ? 116 : 196,
+                      height: isCompact ? 118 : 200,
                       fit: BoxFit.contain,
                       filterQuality: FilterQuality.high,
                     ),
@@ -1087,7 +1107,7 @@ class _WalkthroughOverlayState extends State<WalkthroughOverlay>
                 // Top-right close/skip button
                 if (!isGraduation)
                   Positioned(
-                    top: 74,
+                    top: isCompact ? 38 : 74,
                     right: -10,
                     child: HoverScale(
                       scale: 1.12,
@@ -1095,14 +1115,15 @@ class _WalkthroughOverlayState extends State<WalkthroughOverlay>
                       tooltip: 'Skip Tutorial',
                       child: Image.asset(
                         'assets/TrioUIKit_FreeSample_v2.2/png/1x/cozy/close_button.png',
-                        width: 42,
-                        height: 42,
+                        width: isCompact ? 36 : 42,
+                        height: isCompact ? 36 : 42,
                         fit: BoxFit.contain,
                       ),
                     ),
                   ),
               ],
             ),
+          ),
           ),
         ),
       ),

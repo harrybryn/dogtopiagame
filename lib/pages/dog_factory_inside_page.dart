@@ -286,18 +286,7 @@ class _DogFactoryInsidePageState extends State<DogFactoryInsidePage> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 _buildBackButton(isCompact: isCompact),
-                Expanded(
-                  flex: isCompact ? 2 : 1,
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: _buildTitlePlaque(isCompact: isCompact),
-                      ),
-                    ),
-                  ),
-                ),
+                const Spacer(),
                 Flexible(
                   flex: isCompact ? 3 : 0,
                   child: Align(
@@ -431,50 +420,6 @@ class _DogFactoryInsidePageState extends State<DogFactoryInsidePage> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildTitlePlaque({required bool isCompact}) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-          horizontal: isCompact ? 12 : 22, vertical: isCompact ? 5 : 6),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF451A03), Color(0xFF200A02)],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFFBBF24), width: 2.2),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x99000000),
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Image.asset(
-            'assets/ui/dogfood.png',
-            width: isCompact ? 18 : 24,
-            height: isCompact ? 18 : 24,
-            fit: BoxFit.contain,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            isCompact ? 'KIBBLE BAKERY' : 'DOG FOOD FACTORY & BAKERY',
-            style: TextStyle(
-              color: const Color(0xFFFEF08A),
-              fontFamily: 'Lilita One',
-              fontSize: isCompact ? 13 : 16,
-              letterSpacing: 0.8,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -1112,96 +1057,94 @@ class _DogFactoryInsidePageState extends State<DogFactoryInsidePage> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // Header Plaque
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF381504), Color(0xFF200A02)],
-            ),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFFBBF24), width: 1.5),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x88000000),
-                blurRadius: 8,
-                offset: Offset(0, 3),
+        if (isBaking) ...[
+          HoverScale(
+            scale: 1.05,
+            onTap: () => setState(() => _showRecipesWhileBaking = false),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF381504), Color(0xFF200A02)],
+                ),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFFBBF24), width: 1.5),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x88000000),
+                    blurRadius: 8,
+                    offset: Offset(0, 3),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (isBaking) ...[
-                  HoverScale(
-                    scale: 1.05,
-                    onTap: () => setState(() => _showRecipesWhileBaking = false),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.arrow_back,
-                            color: Color(0xFFFCD34D), size: 16),
-                        SizedBox(width: 4),
-                        Text(
-                          'Oven Status',
-                          style: TextStyle(
-                            color: Color(0xFFFCD34D),
-                            fontFamily: 'Fredoka',
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        SizedBox(width: 14),
-                      ],
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.arrow_back, color: Color(0xFFFCD34D), size: 16),
+                  SizedBox(width: 4),
+                  Text(
+                    'Oven Status',
+                    style: TextStyle(
+                      color: Color(0xFFFCD34D),
+                      fontFamily: 'Fredoka',
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                 ],
-                const Text(
-                  'BAKE FOOD RECIPES (6 AVAILABLE)',
-                  style: TextStyle(
-                    color: Color(0xFFFEF08A),
-                    fontFamily: 'Lilita One',
-                    fontSize: 15,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 12),
+          SizedBox(height: MediaQuery.of(context).size.height < 500 ? 6 : 12),
+        ],
 
         // 6 Food Recipe Cards in responsive grid
         Flexible(
-          child: LayoutBuilder(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.of(context).size.height < 500 ? 660 : 940,
+              ),
+              child: LayoutBuilder(
             builder: (context, constraints) {
-              final isShort = constraints.maxHeight < 340;
-              // Use three columns on short landscape windows too, so the six
-              // recipes need far less scrolling to browse.
+              final isShort = constraints.maxHeight < 380;
+              // Use three columns on short landscape windows too, so all 6
+              // recipes fit in 2 rows without needing a scrollbar.
               final isWide = constraints.maxWidth > 750 ||
                   (isShort && constraints.maxWidth > 540);
               final isVeryNarrow = constraints.maxWidth < 450;
               final crossAxisCount = isWide ? 3 : (isVeryNarrow ? 1 : 2);
-              final aspect = isWide
-                  ? (isShort ? 1.4 : 1.48)
-                  : (isVeryNarrow ? 2.4 : 1.15);
+              final spacing = isShort ? 7.0 : 10.0;
+              final rowCount =
+                  (FoodRecipeModel.recipes.length / crossAxisCount).ceil();
+              final cellW =
+                  (constraints.maxWidth - spacing * (crossAxisCount - 1)) /
+                      crossAxisCount;
+              final targetCellH =
+                  (constraints.maxHeight - spacing * (rowCount - 1)) / rowCount;
+              final double aspect;
+              if (isWide) {
+                final fitAspect =
+                    targetCellH > 0 ? (cellW / targetCellH) : 1.68;
+                aspect = fitAspect.clamp(1.48, 3.1);
+              } else {
+                aspect = isVeryNarrow ? 2.4 : (isShort ? 1.45 : 1.15);
+              }
 
               return Stack(
                 children: [
                   Positioned.fill(
                     child: Scrollbar(
                       controller: _recipeScrollController,
-                      thumbVisibility: true,
+                      thumbVisibility: false,
                       child: GridView.builder(
                         controller: _recipeScrollController,
                         physics: const BouncingScrollPhysics(),
                         itemCount: FoodRecipeModel.recipes.length,
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: crossAxisCount,
-                          mainAxisSpacing: 10,
-                          crossAxisSpacing: 10,
+                          mainAxisSpacing: spacing,
+                          crossAxisSpacing: spacing,
                           childAspectRatio: aspect,
                         ),
                         itemBuilder: (context, idx) {
@@ -1216,6 +1159,8 @@ class _DogFactoryInsidePageState extends State<DogFactoryInsidePage> {
                 ],
               );
             },
+          ),
+            ),
           ),
         ),
       ],
@@ -1252,11 +1197,18 @@ class _DogFactoryInsidePageState extends State<DogFactoryInsidePage> {
           ),
         ],
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      child: LayoutBuilder(
+        builder: (context, cardConstraints) {
+          return FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.center,
+            child: SizedBox(
+              width: cardConstraints.maxWidth,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
           // Top: Icon + Name + Duration Badge
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1490,6 +1442,10 @@ class _DogFactoryInsidePageState extends State<DogFactoryInsidePage> {
             ),
           ),
         ],
+      ),
+            ),
+          );
+        },
       ),
     );
   }

@@ -25,8 +25,10 @@
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="dogtopia">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dogtopia">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
@@ -39,6 +41,28 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700;800;900&family=Lilita+One&display=swap" rel="stylesheet">
 </head>
 <body>
+  <script>
+    (function () {
+      var tried = false;
+      function tryLandscapeLock() {
+        if (tried) return;
+        tried = true;
+        var isTouchMobile = window.matchMedia &&
+          window.matchMedia('(pointer: coarse)').matches &&
+          Math.min(window.innerWidth, window.innerHeight) < 700;
+        if (!isTouchMobile) return;
+        var docEl = document.documentElement;
+        if (docEl && docEl.requestFullscreen) {
+          docEl.requestFullscreen().then(function () {
+            if (screen.orientation && screen.orientation.lock) {
+              screen.orientation.lock('landscape').catch(function () {});
+            }
+          }).catch(function () {});
+        }
+      }
+      window.addEventListener('pointerdown', tryLandscapeLock, { once: true, passive: true });
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

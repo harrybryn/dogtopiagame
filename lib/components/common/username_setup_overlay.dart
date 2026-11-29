@@ -95,100 +95,139 @@ class _UsernameSetupOverlayState extends State<UsernameSetupOverlay>
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final isCompact = media.size.height < 520 || media.size.width < 640;
+
     return Material(
       type: MaterialType.transparency,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => FocusScope.of(context).unfocus(),
-        child: Container(
-          color: Colors.black.withValues(alpha: 0.78),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.all(20),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0.9, end: 1.0),
-            duration: const Duration(milliseconds: 340),
-            curve: Curves.easeOutBack,
-            builder: (context, scale, child) =>
-                Transform.scale(scale: scale, child: child),
-            child: SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 540),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  alignment: Alignment.topCenter,
-                  children: [
-                    // Main Wooden/Parchment Card
-                    Container(
-                      margin: const EdgeInsets.only(top: 86),
-                      padding: const EdgeInsets.fromLTRB(30, 102, 30, 26),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [
-                            Color(0xFFFFFBEB),
-                            Color(0xFFFEF3C7),
-                            Color(0xFFFDE68A),
-                          ],
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                        ),
-                        borderRadius: BorderRadius.circular(30),
-                        border: Border.all(
-                            color: const Color(0xFF78350F), width: 4.5),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0xCC000000),
-                            blurRadius: 36,
-                            offset: Offset(0, 16),
-                          ),
-                          BoxShadow(
-                            color: Color(0x66FBBF24),
-                            blurRadius: 24,
-                            spreadRadius: 2,
-                          ),
-                        ],
+        child: AnimatedPadding(
+          duration: const Duration(milliseconds: 180),
+          padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+          child: Container(
+            color: Colors.black.withValues(alpha: 0.78),
+            alignment: Alignment.center,
+            padding: EdgeInsets.symmetric(
+              horizontal: isCompact ? 12 : 20,
+              vertical: isCompact ? 10 : 20,
+            ),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.9, end: 1.0),
+              duration: const Duration(milliseconds: 340),
+              curve: Curves.easeOutBack,
+              builder: (context, scale, child) =>
+                  Transform.scale(scale: scale, child: child),
+              child: SafeArea(
+                child: media.viewInsets.bottom > 0
+                    ? SingleChildScrollView(
+                        child: _buildModalContent(isCompact),
+                      )
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: _buildModalContent(isCompact),
                       ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Title Ribbon
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 22, vertical: 8),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFF0F766E), Color(0xFF115E59)],
-                              ),
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                  color: const Color(0xFFFBBF24), width: 2.2),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildModalContent(bool isCompact) {
+    return ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: isCompact ? 480 : 540,
+                  ),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.topCenter,
+                    children: [
+                      // Main Wooden/Parchment Card
+                      Container(
+                        margin: EdgeInsets.only(top: isCompact ? 50 : 86),
+                        padding: EdgeInsets.fromLTRB(
+                          isCompact ? 20 : 30,
+                          isCompact ? 58 : 102,
+                          isCompact ? 20 : 30,
+                          isCompact ? 16 : 26,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [
+                              Color(0xFFFFFBEB),
+                              Color(0xFFFEF3C7),
+                              Color(0xFFFDE68A),
+                            ],
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                          ),
+                          borderRadius: BorderRadius.circular(isCompact ? 22 : 30),
+                          border: Border.all(
+                              color: const Color(0xFF78350F),
+                              width: isCompact ? 3.5 : 4.5),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0xCC000000),
+                              blurRadius: 36,
+                              offset: Offset(0, 16),
                             ),
-                            child: const Text(
-                              'NAME YOUR KEEPER',
+                            BoxShadow(
+                              color: Color(0x66FBBF24),
+                              blurRadius: 24,
+                              spreadRadius: 2,
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Title Ribbon
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: isCompact ? 16 : 22,
+                                vertical: isCompact ? 6 : 8,
+                              ),
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFF0F766E),
+                                    Color(0xFF115E59),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(
+                                    color: const Color(0xFFFBBF24), width: 2.2),
+                              ),
+                              child: Text(
+                                'NAME YOUR KEEPER',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: const Color(0xFFFEF08A),
+                                  fontFamily: 'Lilita One',
+                                  fontSize: isCompact ? 18 : 22,
+                                  letterSpacing: 0.9,
+                                  decoration: TextDecoration.none,
+                                ),
+                              ),
+                            ),
+                            SizedBox(height: isCompact ? 8 : 14),
+
+                            Text(
+                              'Welcome to Dogtopia! Enter your game username so we can save your island progress automatically on this device.',
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: Color(0xFFFEF08A),
-                                fontFamily: 'Lilita One',
-                                fontSize: 22,
-                                letterSpacing: 0.9,
+                                color: const Color(0xFF3B1404),
+                                fontFamily: 'Fredoka',
+                                fontWeight: FontWeight.w700,
+                                fontSize: isCompact ? 13.5 : 16,
+                                height: 1.32,
                                 decoration: TextDecoration.none,
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 14),
-
-                          const Text(
-                            'Welcome to Dogtopia! Enter your game username so we can save your island progress automatically on this device.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Color(0xFF3B1404),
-                              fontFamily: 'Fredoka',
-                              fontWeight: FontWeight.w700,
-                              fontSize: 16,
-                              height: 1.38,
-                              decoration: TextDecoration.none,
-                            ),
-                          ),
-                          const SizedBox(height: 18),
+                            SizedBox(height: isCompact ? 10 : 18),
 
                           // Username TextField
                           TextField(
@@ -225,8 +264,9 @@ class _UsernameSetupOverlayState extends State<UsernameSetupOverlay>
                               ),
                               filled: true,
                               fillColor: Colors.white,
-                              contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 18, vertical: 14),
+                              contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 18,
+                                  vertical: isCompact ? 10 : 14),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(18),
                                 borderSide: const BorderSide(
@@ -253,7 +293,7 @@ class _UsernameSetupOverlayState extends State<UsernameSetupOverlay>
                               ),
                             ),
                           ],
-                          const SizedBox(height: 20),
+                          SizedBox(height: isCompact ? 10 : 20),
 
                           // Start CTA + Google Login (matched width)
                           IntrinsicWidth(
@@ -265,8 +305,9 @@ class _UsernameSetupOverlayState extends State<UsernameSetupOverlay>
                                   onTap: _isChecking ? null : _submit,
                                   child: Container(
                                     alignment: Alignment.center,
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 28, vertical: 13),
+                                    padding: EdgeInsets.symmetric(
+                                        horizontal: 28,
+                                        vertical: isCompact ? 10 : 13),
                                     decoration: BoxDecoration(
                                       gradient: const LinearGradient(
                                         colors: [
@@ -310,7 +351,7 @@ class _UsernameSetupOverlayState extends State<UsernameSetupOverlay>
                                   ),
                                 ),
                                 if (widget.onLoginExistingAccount != null) ...[
-                                  const SizedBox(height: 12),
+                                  SizedBox(height: isCompact ? 8 : 12),
                                   HoverScale(
                                     scale: 1.025,
                                     onTap: _isChecking
@@ -381,9 +422,9 @@ class _UsernameSetupOverlayState extends State<UsernameSetupOverlay>
                       ),
                     ),
 
-                    // Floating Merlin the Dog Wizard on top
+                    // Floating Barnaby the Dog Wizard on top
                     Positioned(
-                      top: -20,
+                      top: isCompact ? -10 : -20,
                       child: AnimatedBuilder(
                         animation: _bobController,
                         builder: (context, child) {
@@ -396,8 +437,8 @@ class _UsernameSetupOverlayState extends State<UsernameSetupOverlay>
                         },
                         child: Image.asset(
                           'assets/ui/DogWizard.png',
-                          width: 192,
-                          height: 196,
+                          width: isCompact ? 112 : 192,
+                          height: isCompact ? 114 : 196,
                           fit: BoxFit.contain,
                           filterQuality: FilterQuality.high,
                         ),
@@ -405,11 +446,6 @@ class _UsernameSetupOverlayState extends State<UsernameSetupOverlay>
                     ),
                   ],
                 ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+              );
   }
 }

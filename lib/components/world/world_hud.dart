@@ -78,7 +78,7 @@ class WorldHUD extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isReady ? const Color(0xFF10B981) : chapter.accentColor,
+          color: const Color(0xFF92400E),
           width: 2.2,
         ),
         boxShadow: const [
@@ -108,7 +108,10 @@ class WorldHUD extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: const Color(0xFFFEF3C7),
                     shape: BoxShape.circle,
-                    border: Border.all(color: chapter.accentColor, width: 1.6),
+                    border: Border.all(
+                      color: const Color(0xFF92400E),
+                      width: 1.6,
+                    ),
                   ),
                   child: Image.asset(
                     chapter.guardianPortraitAsset,
@@ -192,9 +195,8 @@ class WorldHUD extends StatelessWidget {
                     : const Color(0xFFFDF3DF),
                 borderRadius: BorderRadius.circular(11),
                 border: Border.all(
-                  color: isReady
-                      ? const Color(0xFF10B981)
-                      : const Color(0xFFE5C89B),
+                  color: const Color(0xFFD97706),
+                  width: 1.2,
                 ),
               ),
               child: Row(
@@ -1562,88 +1564,6 @@ class WorldHUD extends StatelessWidget {
                               ],
                             ),
                           ),
-                          const SizedBox(width: 12),
-                        ],
-
-                        // UPGRADE Button (Habitats & Food Factory)
-                        if (catItem != null &&
-                            !hab.underConstruction &&
-                            hab.level < catItem.maxUpgradeLevel) ...[
-                          () {
-                            final upgCost =
-                                catItem.upgradeCostForLevel(hab.level);
-                            final reqLvl =
-                                catItem.upgradeRequiredPlayerLevel(hab.level);
-                            final canUpg = game.level >= reqLvl &&
-                                game.coins >= upgCost;
-                            return HoverScale(
-                              scale: canUpg ? 1.08 : 1.0,
-                              onTap: canUpg
-                                  ? () => game.upgradeHabitat(hab.id)
-                                  : null,
-                              tooltip: game.level < reqLvl
-                                  ? 'Upgrade requires Player Level $reqLvl'
-                                  : 'Upgrade to Lv.${hab.level + 1} (${GameController.formatCoins(upgCost)} Coins)',
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 48,
-                                    height: 48,
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        colors: canUpg
-                                            ? const [
-                                                Color(0xFF34D399),
-                                                Color(0xFF059669),
-                                              ]
-                                            : const [
-                                                Color(0xFF64748B),
-                                                Color(0xFF475569),
-                                              ],
-                                      ),
-                                      borderRadius: BorderRadius.circular(16),
-                                      border: Border.all(
-                                        color: canUpg
-                                            ? const Color(0xFFA7F3D0)
-                                            : const Color(0xFF94A3B8),
-                                        width: 1.5,
-                                      ),
-                                      boxShadow: const [
-                                        BoxShadow(
-                                          color: Color(0x66000000),
-                                          blurRadius: 6,
-                                          offset: Offset(0, 3),
-                                        ),
-                                      ],
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: const Icon(
-                                      Icons.arrow_circle_up_rounded,
-                                      color: Colors.white,
-                                      size: 26,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    game.level < reqLvl
-                                        ? 'LVL $reqLvl'
-                                        : _formatNumber(upgCost),
-                                    style: TextStyle(
-                                      fontFamily: 'Lilita One',
-                                      fontSize: 10,
-                                      color: canUpg
-                                          ? const Color(0xFF6EE7B7)
-                                          : const Color(0xFFCBD5E1),
-                                      letterSpacing: 0.4,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }(),
                           const SizedBox(width: 12),
                         ],
 

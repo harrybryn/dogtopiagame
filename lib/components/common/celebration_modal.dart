@@ -68,7 +68,17 @@ class _CelebrationModalState extends State<CelebrationModal>
   Widget build(BuildContext context) {
     final screenSize = MediaQuery.sizeOf(context);
     final isCompact = screenSize.height < 520 || screenSize.width < 560;
-    final cardMaxW = isCompact ? min(440.0, screenSize.width - 28) : 500.0;
+    const modalAspect = 1416.0 / 1111.0;
+    final maxAllowedW = isCompact
+        ? min(540.0, screenSize.width - 24.0)
+        : min(640.0, screenSize.width - 40.0);
+    final maxAllowedH = screenSize.height * (isCompact ? 0.94 : 0.88);
+    double modalW = maxAllowedW;
+    double modalH = modalW / modalAspect;
+    if (modalH > maxAllowedH) {
+      modalH = maxAllowedH;
+      modalW = min(maxAllowedW, modalH * modalAspect);
+    }
 
     return Material(
       type: MaterialType.transparency,
@@ -114,30 +124,48 @@ class _CelebrationModalState extends State<CelebrationModal>
           ),
 
           // Main celebration card
-          Center(
-            child: AnimatedBuilder(
-              animation: _entryController,
-              builder: (context, child) {
-                final scale =
-                    Curves.easeOutBack.transform(_entryController.value);
-                final opacity =
-                    Curves.easeOut.transform(_entryController.value).clamp(0.0, 1.0);
-                return Opacity(
-                  opacity: opacity,
-                  child: Transform.scale(scale: scale, child: child),
-                );
-              },
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: cardMaxW,
-                  maxHeight: screenSize.height * 0.90,
+          SafeArea(
+            child: Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isCompact ? 12 : 20,
+                  vertical: isCompact ? 8 : 16,
                 ),
-                child: switch (widget.event) {
-                  DogEvolutionCelebration evo =>
-                    _buildEvolutionCard(evo, isCompact),
-                  PlayerLevelUpCelebration lvl =>
-                    _buildLevelUpCard(lvl, isCompact),
-                },
+                child: AnimatedBuilder(
+                  animation: _entryController,
+                  builder: (context, child) {
+                    final scale = Curves.easeOutBack.transform(
+                      _entryController.value,
+                    );
+                    final opacity = Curves.easeOut
+                        .transform(_entryController.value)
+                        .clamp(0.0, 1.0);
+                    return Opacity(
+                      opacity: opacity,
+                      child: Transform.scale(scale: scale, child: child),
+                    );
+                  },
+                  child: switch (widget.event) {
+                    DogEvolutionCelebration evo => _buildEvolutionCard(
+                        evo,
+                        isCompact,
+                        modalW: modalW,
+                        modalH: modalH,
+                      ),
+                    DogLevelUpCelebration dogLvl => _buildDogLevelUpCard(
+                        dogLvl,
+                        isCompact,
+                        modalW: modalW,
+                        modalH: modalH,
+                      ),
+                    PlayerLevelUpCelebration lvl => _buildLevelUpCard(
+                        lvl,
+                        isCompact,
+                        modalW: modalW,
+                        modalH: modalH,
+                      ),
+                  },
+                ),
               ),
             ),
           ),
@@ -148,61 +176,89 @@ class _CelebrationModalState extends State<CelebrationModal>
 
   Widget _buildCardShell({
     required String bannerTitle,
-    required Color bannerStart,
-    required Color bannerEnd,
     required Widget body,
     required bool isCompact,
+    required double modalW,
+    required double modalH,
   }) {
-    return Stack(
-      clipBehavior: Clip.none,
-      alignment: Alignment.topCenter,
-      children: [
-        Container(
-          width: double.infinity,
-          margin: EdgeInsets.only(top: isCompact ? 18 : 24),
-          padding: EdgeInsets.fromLTRB(
-            isCompact ? 16 : 24,
-            isCompact ? 34 : 42,
-            isCompact ? 16 : 24,
-            isCompact ? 16 : 22,
-          ),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFFFFBEB), Color(0xFFFDE68A)],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
+    return SizedBox(
+      width: modalW,
+      height: modalH,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: Image.asset(
+              'assets/ui/level_up_modal_blank.png',
+              fit: BoxFit.fill,
+              filterQuality: FilterQuality.high,
             ),
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: const Color(0xFF78350F), width: 4),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0xCC000000),
-                blurRadius: 32,
-                offset: Offset(0, 14),
-              ),
-              BoxShadow(
-                color: Color(0x88FBBF24),
-                blurRadius: 26,
-                spreadRadius: 2,
-              ),
-            ],
           ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: isCompact ? 250 : 350),
-                  child: Center(child: body),
+
+          // Top Teal Pill Header Title
+          Positioned(
+            top: modalH * 0.036,
+            left: modalW * 0.29,
+            right: modalW * 0.29,
+            height: modalH * 0.128,
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    bannerTitle,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: const Color(0xFFFEF08A),
+                      fontFamily: 'Lilita One',
+                      fontSize: isCompact ? 18 : 24,
+                      letterSpacing: 1.2,
+                      decoration: TextDecoration.none,
+                      shadows: const [
+                        Shadow(
+                          color: Color(0xAA000000),
+                          offset: Offset(0, 2),
+                          blurRadius: 3,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                SizedBox(height: isCompact ? 14 : 18),
+              ),
+            ),
+          ),
+
+          // Inner Parchment Content + AWESOME! Button
+          Positioned(
+            top: modalH * 0.195,
+            bottom: modalH * 0.088,
+            left: modalW * 0.095,
+            right: modalW * 0.095,
+            child: Column(
+              children: [
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      return SingleChildScrollView(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight,
+                          ),
+                          child: Center(child: body),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                SizedBox(height: isCompact ? 8 : 12),
                 HoverScale(
                   scale: 1.06,
                   onTap: _handleDismiss,
                   child: Container(
                     padding: EdgeInsets.symmetric(
-                      horizontal: isCompact ? 32 : 42,
-                      vertical: isCompact ? 10 : 12,
+                      horizontal: isCompact ? 28 : 40,
+                      vertical: isCompact ? 8 : 11,
                     ),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
@@ -228,7 +284,7 @@ class _CelebrationModalState extends State<CelebrationModal>
                       style: TextStyle(
                         color: Colors.white,
                         fontFamily: 'Lilita One',
-                        fontSize: isCompact ? 16 : 19,
+                        fontSize: isCompact ? 15 : 18,
                         letterSpacing: 1.0,
                         decoration: TextDecoration.none,
                       ),
@@ -238,60 +294,23 @@ class _CelebrationModalState extends State<CelebrationModal>
               ],
             ),
           ),
-        ),
-
-        // Top Celebration Ribbon
-        Positioned(
-          top: 0,
-          child: Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: isCompact ? 22 : 30,
-              vertical: isCompact ? 7 : 9,
-            ),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [bannerStart, bannerEnd],
-              ),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFFEF08A), width: 2.5),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x80000000),
-                  blurRadius: 12,
-                  offset: Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Text(
-              bannerTitle,
-              style: TextStyle(
-                color: const Color(0xFFFEF08A),
-                fontFamily: 'Lilita One',
-                fontSize: isCompact ? 18 : 22,
-                letterSpacing: 1.2,
-                decoration: TextDecoration.none,
-                shadows: const [
-                  Shadow(
-                    color: Color(0xAA000000),
-                    offset: Offset(0, 2),
-                    blurRadius: 3,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  Widget _buildEvolutionCard(DogEvolutionCelebration evo, bool isCompact) {
-    final artSize = isCompact ? 116.0 : 156.0;
+  Widget _buildEvolutionCard(
+    DogEvolutionCelebration evo,
+    bool isCompact, {
+    required double modalW,
+    required double modalH,
+  }) {
+    final artSize = isCompact ? 96.0 : 140.0;
     return _buildCardShell(
       bannerTitle: 'EVOLUTION!',
-      bannerStart: const Color(0xFFD97706),
-      bannerEnd: const Color(0xFF92400E),
       isCompact: isCompact,
+      modalW: modalW,
+      modalH: modalH,
       body: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -419,12 +438,111 @@ class _CelebrationModalState extends State<CelebrationModal>
     );
   }
 
-  Widget _buildLevelUpCard(PlayerLevelUpCelebration lvl, bool isCompact) {
+  Widget _buildDogLevelUpCard(
+    DogLevelUpCelebration dogLvl,
+    bool isCompact, {
+    required double modalW,
+    required double modalH,
+  }) {
+    final artSize = isCompact ? 92.0 : 132.0;
+    return _buildCardShell(
+      bannerTitle: 'DOG LEVEL UP!',
+      isCompact: isCompact,
+      modalW: modalW,
+      modalH: modalH,
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+            decoration: BoxDecoration(
+              color: const Color(0xFF3B1404),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFFBBF24), width: 1.5),
+            ),
+            child: Text(
+              'LEVEL ${dogLvl.newLevel}  •  ${dogLvl.stageLabel.toUpperCase()}',
+              style: TextStyle(
+                color: const Color(0xFFFEF08A),
+                fontFamily: 'Lilita One',
+                fontSize: isCompact ? 12 : 13.5,
+                letterSpacing: 0.7,
+                decoration: TextDecoration.none,
+              ),
+            ),
+          ),
+          SizedBox(height: isCompact ? 8 : 12),
+          AnimatedBuilder(
+            animation: _floatController,
+            builder: (context, child) {
+              final t = Curves.easeInOut.transform(_floatController.value);
+              return Transform.translate(
+                offset: Offset(0, -6 * t),
+                child: child,
+              );
+            },
+            child: Container(
+              width: artSize,
+              height: artSize,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.9),
+                border: Border.all(color: const Color(0xFFF59E0B), width: 3),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x66F59E0B),
+                    blurRadius: 18,
+                    spreadRadius: 2,
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.all(10),
+              child: Image.asset(
+                dogLvl.sitImg,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+              ),
+            ),
+          ),
+          SizedBox(height: isCompact ? 8 : 12),
+          Text(
+            '${dogLvl.dogName} leveled up!',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: const Color(0xFF3B1404),
+              fontFamily: 'Lilita One',
+              fontSize: isCompact ? 18 : 23,
+              decoration: TextDecoration.none,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            '${dogLvl.breedName} • +${dogLvl.coinRatePerMin} Coins/min',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: const Color(0xFF92400E),
+              fontFamily: 'Fredoka',
+              fontWeight: FontWeight.w700,
+              fontSize: isCompact ? 13 : 14.5,
+              decoration: TextDecoration.none,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLevelUpCard(
+    PlayerLevelUpCelebration lvl,
+    bool isCompact, {
+    required double modalW,
+    required double modalH,
+  }) {
     return _buildCardShell(
       bannerTitle: 'LEVEL UP!',
-      bannerStart: const Color(0xFF0F766E),
-      bannerEnd: const Color(0xFF115E59),
       isCompact: isCompact,
+      modalW: modalW,
+      modalH: modalH,
       body: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -564,7 +682,7 @@ class _CelebrationModalState extends State<CelebrationModal>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: item.accentColor, width: 2),
+        border: Border.all(color: const Color(0xFF92400E), width: 2),
         boxShadow: const [
           BoxShadow(
             color: Color(0x26000000),

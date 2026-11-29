@@ -168,31 +168,10 @@ class _InboxDialogState extends State<InboxDialog> {
             )
           : null,
       onClose: () => Navigator.of(context).pop(),
-      child: Column(
-              children: [
-                if (_toastMessage != null)
-                  Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: _toastIsError
-                          ? const Color(0xFFB91C1C)
-                          : const Color(0xFF047857),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      _toastMessage!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontFamily: 'Fredoka',
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
+      child: Stack(
+        children: [
+          Column(
+            children: [
                 if (hasUnclaimed && !_isLoading)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -389,6 +368,45 @@ class _InboxDialogState extends State<InboxDialog> {
                 ),
               ],
             ),
+          if (_toastMessage != null)
+            Positioned(
+              top: 4,
+              left: 12,
+              right: 12,
+              child: IgnorePointer(
+                child: Center(
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: _toastIsError
+                          ? const Color(0xFFB91C1C)
+                          : const Color(0xFF047857),
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x66000000),
+                          blurRadius: 8,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      _toastMessage!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontFamily: 'Fredoka',
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

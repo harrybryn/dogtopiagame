@@ -21,7 +21,6 @@ import '../components/world/ranking_dialog.dart';
 import '../components/world/social_dialog.dart';
 import '../components/world/settings_dialog.dart';
 import '../components/world/habitat_info_dialog.dart';
-import '../components/common/generic_modal.dart';
 import '../models/obstacle_model.dart';
 import '../services/audio_service.dart';
 import 'breeding_page.dart';
@@ -927,13 +926,6 @@ class _WorldViewPageState extends State<WorldViewPage>
                                     onStartMoveHabitat: (hab) =>
                                         _startMoving(hab),
                                     onOpenHabitatInfo: (hab) {
-                                      if (hab.isFactory) {
-                                        widget.onNavigate(
-                                          'factory',
-                                          args: {'habitat': hab},
-                                        );
-                                        return;
-                                      }
                                       showDialog(
                                         context: context,
                                         builder: (_) => HabitatInfoDialog(
@@ -1039,14 +1031,30 @@ class _WorldViewPageState extends State<WorldViewPage>
   }
 
   void _handleStoryObjectiveAction(StoryObjective obj) {
+    final chapter = StoryCatalog.chapters.firstWhere(
+      (c) => c.objectives.any((o) => o.id == obj.id),
+      orElse: () => widget.game.activeStoryChapter,
+    );
+    if (obj.type != StoryObjectiveType.unlockIsland &&
+        widget.game.isIslandUnlocked(chapter.islandId) &&
+        widget.game.currentIslandId != chapter.islandId) {
+      widget.game.switchIsland(chapter.islandId);
+    }
+
     switch (obj.type) {
       case StoryObjectiveType.feedCount:
       case StoryObjectiveType.careCount:
       case StoryObjectiveType.raiseDogStage:
         final habWithDogs = widget.game.placedHabitats.firstWhere(
-          (h) => h.dogs.isNotEmpty && !h.underConstruction,
-          orElse: () =>
-              HabitatModel(id: '', habitatId: '', name: '', col: 0, row: 0),
+          (h) =>
+              h.islandId == chapter.islandId &&
+              h.dogs.isNotEmpty &&
+              !h.underConstruction,
+          orElse: () => widget.game.placedHabitats.firstWhere(
+            (h) => h.dogs.isNotEmpty && !h.underConstruction,
+            orElse: () =>
+                HabitatModel(id: '', habitatId: '', name: '', col: 0, row: 0),
+          ),
         );
         if (habWithDogs.id.isNotEmpty) {
           widget.game.switchIsland(habWithDogs.islandId);
@@ -1965,204 +1973,41 @@ class _WorldViewPageState extends State<WorldViewPage>
     showDialog(
       context: context,
       builder: (ctx) {
-        final content = Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Illustration & Info Card
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [
-                      Color(0xFFFFFFFF),
-                      Color(0xFFFEF3C7),
-                      Color(0xFFFDE68A),
-                    ],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: const Color(0xFFD97706),
-                    width: 2.0,
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x2478350F),
-                      blurRadius: 8,
-                      offset: Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFFBEB),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: const Color(0xFFF59E0B),
-                          width: 1.4,
-                        ),
-                      ),
-                      child: Image.asset(
-                        'assets/ui/LotForSale.png',
-                        width: 108,
-                        height: 82,
-                        fit: BoxFit.contain,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              lotTitle,
-                              maxLines: 1,
-                              style: const TextStyle(
-                                fontFamily: 'Lilita One',
-                                fontSize: 17.5,
-                                color: Color(0xFF78350F),
-                                letterSpacing: 0.4,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            lotSubtitle,
-                            style: const TextStyle(
-                              fontFamily: 'Fredoka',
-                              fontSize: 13,
-                              color: Color(0xFF92400E),
-                              fontWeight: FontWeight.w600,
-                              height: 1.35,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Cost and Expand Button
-              HoverScale(
-                scale: 1.03,
-                onTap: () {
-                  if (!canAfford) {
-                    Navigator.of(ctx).pop();
-                    _showLotToast(
-                      message:
-                          'Not enough Paw Coins! Earn more coins from your habitats.',
-                      isError: true,
-                    );
-                    return;
-                  }
-                  final ok = lotNumber == 1
-                      ? widget.game.unlockLot1()
-                      : widget.game.unlockLot2();
-                  Navigator.of(ctx).pop();
-                  if (ok) {
-                    _showLotToast(
-                      message: lotNumber == 1
-                          ? 'Expansion Lot 1 unlocked! The remaining 1/4 lot is still locked.'
-                          : 'Expansion Lot 2 unlocked! The entire island paradise is now unlocked!',
-                      isError: false,
-                    );
-                  }
-                },
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 13,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: canAfford
-                          ? [const Color(0xFF10B981), const Color(0xFF059669)]
-                          : [const Color(0xFF9CA3AF), const Color(0xFF6B7280)],
-                    ),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.white, width: 2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: canAfford
-                            ? const Color(0x55059669)
-                            : const Color(0x33000000),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.lock_open_rounded,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            canAfford
-                                ? 'UNLOCK LOT $lotNumber (🪙 $formattedCost)'
-                                : 'NEED 🪙 $formattedCost (Have: ${GameController.formatCoins(widget.game.coins)})',
-                            maxLines: 1,
-                            style: const TextStyle(
-                              fontFamily: 'Lilita One',
-                              fontSize: 16,
-                              color: Colors.white,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-
-        return GenericModal(
-          title: 'ISLAND EXPANSION',
-          maxWidth: 680,
-          scrollable: false,
-          onClose: () => Navigator.of(ctx).pop(),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final needsScale =
-                  constraints.maxWidth < 460 || constraints.maxHeight < 230;
-              if (needsScale) {
-                return Center(
-                  child: FittedBox(
-                    fit: BoxFit.contain,
-                    child: SizedBox(width: 480, child: content),
-                  ),
-                );
-              }
-              return Center(child: content);
-            },
-          ),
+        return _buildCodedActionModal(
+          context: ctx,
+          title: 'UNLOCK LOT $lotNumber?',
+          description:
+              'Are you sure you want to unlock $lotTitle for $formattedCost Coins?',
+          highlight: canAfford
+              ? 'New Expansion Ground Unlocked!'
+              : 'Need $formattedCost Coins (Have: ${GameController.formatCoins(widget.game.coins)})',
+          infoIcon: Icons.landscape_rounded,
+          infoText: lotSubtitle,
+          confirmLabel: 'CONFIRM BUY',
+          canAfford: canAfford,
+          onConfirm: () {
+            if (!canAfford) {
+              Navigator.of(ctx).pop();
+              _showLotToast(
+                message:
+                    'Not enough Paw Coins! Earn more coins from your habitats.',
+                isError: true,
+              );
+              return;
+            }
+            final ok = lotNumber == 1
+                ? widget.game.unlockLot1()
+                : widget.game.unlockLot2();
+            Navigator.of(ctx).pop();
+            if (ok) {
+              _showLotToast(
+                message: lotNumber == 1
+                    ? 'Expansion Lot 1 unlocked! The remaining 1/4 lot is still locked.'
+                    : 'Expansion Lot 2 unlocked! The entire island paradise is now unlocked!',
+                isError: false,
+              );
+            }
+          },
         );
       },
     );
@@ -2174,290 +2019,188 @@ class _WorldViewPageState extends State<WorldViewPage>
     showDialog(
       context: context,
       builder: (ctx) {
-        final content = Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Horizontal Obstacle Showcase Card
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [
-                      Color(0xFFFFFFFF),
-                      Color(0xFFFEF3C7),
-                      Color(0xFFFDE68A),
-                    ],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: const Color(0xFFD97706),
-                    width: 2.0,
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x2478350F),
-                      blurRadius: 8,
-                      offset: Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFFBEB),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: const Color(0xFFF59E0B),
-                          width: 1.4,
-                        ),
-                      ),
-                      child: Image.asset(
-                        obs.imageAsset,
-                        width: 84,
-                        height: 68,
-                        fit: BoxFit.contain,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              obs.name.toUpperCase(),
-                              maxLines: 1,
-                              style: const TextStyle(
-                                fontFamily: 'Lilita One',
-                                fontSize: 17.5,
-                                color: Color(0xFF78350F),
-                                letterSpacing: 0.4,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          const Text(
-                            'Clear this obstacle to free up ground space for new habitats!',
-                            style: TextStyle(
-                              fontFamily: 'Fredoka',
-                              fontSize: 13,
-                              color: Color(0xFF92400E),
-                              fontWeight: FontWeight.w600,
-                              height: 1.35,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+        return _buildCodedActionModal(
+          context: ctx,
+          title: 'CLEAR OBSTACLE?',
+          description:
+              'Are you sure you want to clear ${obs.name} for ${GameController.formatCoins(obs.clearCost)} Coins?',
+          highlight: '+${obs.xpReward} XP  •  ${obs.clearDuration}s Clear Time',
+          infoIcon: Icons.schedule_rounded,
+          infoText: canAfford
+              ? 'Clear this obstacle to free up ground space for new habitats!'
+              : 'Not enough Paw Coins (Have: ${GameController.formatCoins(widget.game.coins)}).',
+          confirmLabel: 'CONFIRM CLEAR',
+          canAfford: canAfford,
+          onConfirm: () {
+            if (!canAfford) {
+              Navigator.of(ctx).pop();
+              _showLotToast(
+                message:
+                    'Not enough Paw Coins! Earn more coins from your habitats.',
+                isError: true,
+              );
+              return;
+            }
+            final ok = widget.game.startClearingObstacle(obs.id);
+            Navigator.of(ctx).pop();
+            if (ok) {
+              _showLotToast(
+                message: 'Clearing ${obs.name}... Timer started!',
+                isError: false,
+              );
+            }
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildCodedActionModal({
+    required BuildContext context,
+    required String title,
+    required String description,
+    required String highlight,
+    required IconData infoIcon,
+    required String infoText,
+    required String confirmLabel,
+    required bool canAfford,
+    required VoidCallback onConfirm,
+  }) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 380),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
+        decoration: BoxDecoration(
+          color: const Color(0xFF260D02),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: const Color(0xFFFBBF24), width: 2.5),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0xCC000000),
+              blurRadius: 24,
+              offset: Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Color(0xFFFEF08A),
+                fontFamily: 'Lilita One',
+                fontSize: 21,
+                letterSpacing: 0.6,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              description,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontFamily: 'Fredoka',
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                height: 1.35,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              highlight,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Color(0xFFFBBF24),
+                fontFamily: 'Lilita One',
+                fontSize: 15,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: const Color(0x3378350F),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: const Color(0x66FBBF24),
+                  width: 1.2,
                 ),
               ),
-              const SizedBox(height: 12),
-
-              // Cost & Reward Pills
-              Row(
+              child: Row(
                 children: [
+                  Icon(infoIcon, color: const Color(0xFFFBBF24), size: 18),
+                  const SizedBox(width: 8),
                   Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 8,
-                        horizontal: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFFBEB),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFFBBF24)),
-                      ),
-                      child: Column(
-                        children: [
-                          const Text(
-                            'CLEAR COST',
-                            style: TextStyle(
-                              fontFamily: 'Fredoka',
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFFB45309),
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Text('🪙 ', style: TextStyle(fontSize: 13)),
-                              Text(
-                                '${obs.clearCost}',
-                                style: TextStyle(
-                                  fontFamily: 'Lilita One',
-                                  fontSize: 15,
-                                  color: canAfford
-                                      ? const Color(0xFF78350F)
-                                      : const Color(0xFFEF4444),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 8,
-                        horizontal: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFECFDF5),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFF34D399)),
-                      ),
-                      child: Column(
-                        children: [
-                          const Text(
-                            'TIME & REWARD',
-                            style: TextStyle(
-                              fontFamily: 'Fredoka',
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF047857),
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              '⏱ ${obs.clearDuration}s  •  ⭐ +${obs.xpReward} XP',
-                              maxLines: 1,
-                              style: const TextStyle(
-                                fontFamily: 'Lilita One',
-                                fontSize: 13,
-                                color: Color(0xFF065F46),
-                              ),
-                            ),
-                          ),
-                        ],
+                    child: Text(
+                      infoText,
+                      style: const TextStyle(
+                        color: Color(0xFFFDE68A),
+                        fontFamily: 'Fredoka',
+                        fontSize: 12,
+                        height: 1.3,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
-
-              // Clear Button
-              HoverScale(
-                scale: 1.03,
-                onTap: () {
-                  if (!canAfford) {
-                    Navigator.of(ctx).pop();
-                    _showLotToast(
-                      message:
-                          'Not enough Paw Coins! Earn more coins from your habitats.',
-                      isError: true,
-                    );
-                    return;
-                  }
-                  final ok = widget.game.startClearingObstacle(obs.id);
-                  Navigator.of(ctx).pop();
-                  if (ok) {
-                    _showLotToast(
-                      message: 'Clearing ${obs.name}... Timer started!',
-                      isError: false,
-                    );
-                  }
-                },
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 13,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: canAfford
-                          ? [const Color(0xFFF59E0B), const Color(0xFFD97706)]
-                          : [const Color(0xFF9CA3AF), const Color(0xFF6B7280)],
+            ),
+            const SizedBox(height: 18),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text(
+                    'CANCEL',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontFamily: 'Lilita One',
+                      fontSize: 14,
                     ),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.white, width: 2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: canAfford
-                            ? const Color(0x55D97706)
-                            : const Color(0x33000000),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.cleaning_services_rounded,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            canAfford ? 'CLEAR OBSTACLE' : 'NOT ENOUGH COINS',
-                            maxLines: 1,
-                            style: const TextStyle(
-                              fontFamily: 'Lilita One',
-                              fontSize: 16,
-                              color: Colors.white,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
                   ),
                 ),
-              ),
-            ],
-          ),
-        );
-
-        return GenericModal(
-          title: 'CLEAR OBSTACLE',
-          maxWidth: 680,
-          scrollable: false,
-          onClose: () => Navigator.of(ctx).pop(),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final needsScale =
-                  constraints.maxWidth < 460 || constraints.maxHeight < 275;
-              if (needsScale) {
-                return Center(
-                  child: FittedBox(
-                    fit: BoxFit.contain,
-                    child: SizedBox(width: 480, child: content),
+                const SizedBox(width: 14),
+                HoverScale(
+                  scale: canAfford ? 1.05 : 1.0,
+                  onTap: onConfirm,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 22,
+                      vertical: 11,
+                    ),
+                    decoration: BoxDecoration(
+                      color: canAfford
+                          ? const Color(0xFF10B981)
+                          : const Color(0xFF6B7280),
+                      borderRadius: BorderRadius.circular(30),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x66000000),
+                          blurRadius: 8,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      confirmLabel,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontFamily: 'Lilita One',
+                        fontSize: 14.5,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
                   ),
-                );
-              }
-              return Center(child: content);
-            },
-          ),
-        );
-      },
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -2467,89 +2210,34 @@ class _WorldViewPageState extends State<WorldViewPage>
 
     showDialog(
       context: context,
-      builder: (ctx) => GenericModal(
+      builder: (ctx) => _buildCodedActionModal(
+        context: ctx,
         title: 'CLEARING IN PROGRESS',
-        maxWidth: 440,
-        scrollable: true,
-        onClose: () => Navigator.of(ctx).pop(),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset(
-              obs.imageAsset,
-              width: 80,
-              height: 80,
-              fit: BoxFit.contain,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              obs.name,
-              style: const TextStyle(
-                fontFamily: 'Lilita One',
-                fontSize: 17,
-                color: Color(0xFF78350F),
-              ),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Your workers are busy clearing this obstacle. You can wait or speed it up with Diamonds!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Fredoka',
-                fontSize: 12,
-                color: Color(0xFF92400E),
-              ),
-            ),
-            const SizedBox(height: 16),
-            HoverScale(
-              scale: 1.03,
-              child: GestureDetector(
-                onTap: () {
-                  if (!canSpeedUp) {
-                    Navigator.of(ctx).pop();
-                    _showLotToast(
-                      message: 'Not enough Diamonds to speed up!',
-                      isError: true,
-                    );
-                    return;
-                  }
-                  widget.game.speedUpClearingObstacle(obs.id, speedUpGems);
-                  Navigator.of(ctx).pop();
-                  _showLotToast(
-                    message: 'Obstacle cleared instantly! Space ready!',
-                    isError: false,
-                  );
-                },
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF3B82F6), Color(0xFF1D4ED8)],
-                    ),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.white, width: 2),
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.bolt_rounded, color: Colors.amber, size: 20),
-                      SizedBox(width: 6),
-                      Text(
-                        'SPEED UP (💎 2)',
-                        style: TextStyle(
-                          fontFamily: 'Lilita One',
-                          fontSize: 15,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+        description:
+            'Your workers are clearing ${obs.name}. Speed it up now for $speedUpGems Diamonds?',
+        highlight: 'Instant Completion  •  +${obs.xpReward} XP',
+        infoIcon: Icons.diamond_rounded,
+        infoText: canSpeedUp
+            ? 'You have ${widget.game.crystals} Diamonds available.'
+            : 'Not enough Diamonds (Need $speedUpGems).',
+        confirmLabel: 'SPEED UP',
+        canAfford: canSpeedUp,
+        onConfirm: () {
+          if (!canSpeedUp) {
+            Navigator.of(ctx).pop();
+            _showLotToast(
+              message: 'Not enough Diamonds to speed up!',
+              isError: true,
+            );
+            return;
+          }
+          widget.game.speedUpClearingObstacle(obs.id, speedUpGems);
+          Navigator.of(ctx).pop();
+          _showLotToast(
+            message: 'Obstacle cleared instantly! Space ready!',
+            isError: false,
+          );
+        },
       ),
     );
   }

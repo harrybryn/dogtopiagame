@@ -281,13 +281,10 @@ class _BuildShopDialogState extends State<BuildShopDialog>
     final double maxModalH =
         (screenSize.height * (compact ? 0.96 : 0.92)).clamp(240.0, 682.0);
     double modalW = maxModalW;
-    double modalH = maxModalH;
-    if (!compact) {
-      modalH = modalW * (2.0 / 3.0);
-      if (modalH > maxModalH) {
-        modalH = maxModalH;
-        modalW = modalH * (3.0 / 2.0);
-      }
+    double modalH = modalW * (2.0 / 3.0);
+    if (modalH > maxModalH) {
+      modalH = maxModalH;
+      modalW = modalH * (3.0 / 2.0);
     }
 
     return Dialog(
@@ -529,27 +526,6 @@ class _BuildShopDialogState extends State<BuildShopDialog>
                         SizedBox(height: compact ? 10 : 36),
                       ],
 
-                      // Toast notification
-                      if (_toastMessage != null)
-                        Container(
-                          margin: const EdgeInsets.only(bottom: 6),
-                          padding:
-                              const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF047857),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            _toastMessage!,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontFamily: 'Fredoka',
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-
                       // Content Views
                       Expanded(
                         child: _buildCurrentView(),
@@ -558,6 +534,41 @@ class _BuildShopDialogState extends State<BuildShopDialog>
                   ),
                 ),
               ),
+              if (_toastMessage != null)
+                Positioned(
+                  top: modalH * 0.19,
+                  left: modalW * 0.14,
+                  right: modalW * 0.14,
+                  child: IgnorePointer(
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF047857),
+                          borderRadius: BorderRadius.circular(10),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x66000000),
+                              blurRadius: 8,
+                              offset: Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: Text(
+                          _toastMessage!,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontFamily: 'Fredoka',
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

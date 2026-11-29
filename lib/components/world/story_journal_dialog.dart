@@ -40,17 +40,18 @@ class _StoryJournalDialogState extends State<StoryJournalDialog> {
         final isCompleted = widget.game.isStoryChapterCompleted(chapter);
         final completedCount = widget.game.completedStoryChaptersCount;
 
+        final isCompact = MediaQuery.sizeOf(context).height < 520;
         return GenericModal(
           title: 'STORY JOURNAL',
           onClose: () => Navigator.of(context).pop(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: ListView(
+            padding: EdgeInsets.zero,
             children: [
               // Overall Adventure Progress + Keepsake Medallions
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
+                padding: EdgeInsets.symmetric(
+                  horizontal: isCompact ? 10 : 12,
+                  vertical: isCompact ? 6 : 8,
                 ),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFEF3C7),
@@ -111,7 +112,7 @@ class _StoryJournalDialogState extends State<StoryJournalDialog> {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: done
-                                  ? c.accentColor
+                                  ? const Color(0xFFD97706)
                                   : const Color(0xFFE5D3B3),
                               border: Border.all(
                                 color: done
@@ -164,7 +165,7 @@ class _StoryJournalDialogState extends State<StoryJournalDialog> {
                         ),
                         decoration: BoxDecoration(
                           color: selected
-                              ? c.accentColor
+                              ? const Color(0xFFD97706)
                               : (chUnlocked
                                     ? const Color(0xFFFFFBF2)
                                     : const Color(0xFFE2D9CC)),
@@ -223,13 +224,9 @@ class _StoryJournalDialogState extends State<StoryJournalDialog> {
                   },
                 ),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: isCompact ? 6 : 8),
 
               // Selected Chapter Body
-              Expanded(
-                child: ListView(
-                  padding: EdgeInsets.zero,
-                  children: [
                     // Scene Banner + Guardian Character + Summary
                     Container(
                       decoration: BoxDecoration(
@@ -240,7 +237,7 @@ class _StoryJournalDialogState extends State<StoryJournalDialog> {
                         ),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: chapter.accentColor,
+                          color: const Color(0xFF92400E),
                           width: 1.8,
                         ),
                       ),
@@ -249,7 +246,7 @@ class _StoryJournalDialogState extends State<StoryJournalDialog> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           SizedBox(
-                            height: 112,
+                            height: isCompact ? 92 : 112,
                             width: double.infinity,
                             child: Stack(
                               fit: StackFit.expand,
@@ -287,7 +284,7 @@ class _StoryJournalDialogState extends State<StoryJournalDialog> {
                                             14,
                                           ),
                                           border: Border.all(
-                                            color: chapter.accentColor,
+                                            color: const Color(0xFF92400E),
                                             width: 2,
                                           ),
                                         ),
@@ -305,8 +302,8 @@ class _StoryJournalDialogState extends State<StoryJournalDialog> {
                                           children: [
                                             Text(
                                               chapter.subtitle.toUpperCase(),
-                                              style: TextStyle(
-                                                color: chapter.accentColor,
+                                              style: const TextStyle(
+                                                color: Color(0xFFFDE68A),
                                                 fontFamily: 'Lilita One',
                                                 fontSize: 11,
                                               ),
@@ -708,7 +705,7 @@ class _StoryJournalDialogState extends State<StoryJournalDialog> {
                                   color: const Color(0xFFFEF3C7),
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
-                                    color: chapter.accentColor,
+                                    color: const Color(0xFF92400E),
                                     width: 1.5,
                                   ),
                                 ),
@@ -768,10 +765,7 @@ class _StoryJournalDialogState extends State<StoryJournalDialog> {
                         ),
                       ),
                     ],
-                  ],
-                ),
-              ),
-            ],
+          ],
           ),
         );
       },

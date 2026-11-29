@@ -28,24 +28,131 @@ class GoalsDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isCompact = MediaQuery.sizeOf(context).height < 520;
     return ListenableBuilder(
       listenable: game,
       builder: (context, _) {
+        final completedCount = game.tasks.where((t) => t.done).length;
+        final totalCount = game.tasks.length;
+        final progressRatio =
+            totalCount == 0 ? 0.0 : (completedCount / totalCount).clamp(0.0, 1.0);
+
         return GenericModal(
           title: 'DAILY GOALS & TASKS',
           onClose: () => Navigator.of(context).pop(),
-          child: ListView.separated(
-            padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
-            itemCount: game.tasks.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 6),
-            itemBuilder: (context, index) {
-              final task = game.tasks[index];
-              final isDone = task.done;
-              final isReady = !isDone && task.isCompleted;
+          child: Column(
+            children: [
+              // ── Daily Goals Summary Banner (matches ProgressDialog height & style) ──
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: isCompact ? 7 : 10,
+                ),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF451A03), Color(0xFF260D02)],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
+                  borderRadius: BorderRadius.circular(18),
+                  border:
+                      Border.all(color: const Color(0xFFFBBF24), width: 2.0),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x40000000),
+                      blurRadius: 8,
+                      offset: Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: isCompact ? 38 : 46,
+                      height: isCompact ? 38 : 46,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFDE047), Color(0xFFD97706)],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        ),
+                        border: Border.all(color: Colors.white, width: 2.0),
+                      ),
+                      child: Icon(
+                        Icons.checklist_rounded,
+                        color: const Color(0xFF3B1404),
+                        size: isCompact ? 20 : 24,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Expanded(
+                                child: Text(
+                                  'Daily Sanctuary Quests',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontFamily: 'Lilita One',
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '$completedCount / $totalCount Claimed',
+                                style: const TextStyle(
+                                  color: Color(0xFFFEF08A),
+                                  fontFamily: 'Lilita One',
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 5),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: LinearProgressIndicator(
+                              value: progressRatio,
+                              minHeight: 7,
+                              backgroundColor: const Color(0xFF290E02),
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                Color(0xFFFBBF24),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: isCompact ? 6 : 10),
+              Expanded(
+                child: ListView.separated(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+                  itemCount: game.tasks.length,
+                  separatorBuilder: (_, _) =>
+                      SizedBox(height: isCompact ? 6 : 8),
+                  itemBuilder: (context, index) {
+                    final task = game.tasks[index];
+                    final isDone = task.done;
+                    final isReady = !isDone && task.isCompleted;
 
-              return Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    return Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: isCompact ? 8 : 11,
+                      ),
                 decoration: BoxDecoration(
                   gradient: isDone
                       ? const LinearGradient(
@@ -253,6 +360,9 @@ class GoalsDialog extends StatelessWidget {
                 ),
               );
             },
+                ),
+              ),
+            ],
           ),
         );
       },

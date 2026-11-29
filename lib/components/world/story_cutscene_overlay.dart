@@ -246,6 +246,8 @@ class _StoryCutsceneOverlayState extends State<StoryCutsceneOverlay>
     final chapter = widget.chapter;
     final line = _currentLine;
     final isLastLine = _lineIndex >= _lines.length - 1;
+    final media = MediaQuery.of(context);
+    final isCompact = media.size.height < 500 || media.size.width < 680;
 
     return FadeTransition(
       opacity: _fadeController,
@@ -312,57 +314,12 @@ class _StoryCutsceneOverlayState extends State<StoryCutsceneOverlay>
 
               SafeArea(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 16,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isCompact ? 14 : 24,
+                    vertical: isCompact ? 8 : 16,
                   ),
                   child: Column(
                     children: [
-                      // Top chapter header
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 7,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xE63B1404),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: chapter.accentColor,
-                                width: 1.8,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  widget.isOutro
-                                      ? Icons.auto_awesome_rounded
-                                      : Icons.menu_book_rounded,
-                                  color: chapter.accentColor,
-                                  size: 16,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  widget.isOutro
-                                      ? 'CHAPTER ${chapter.chapterNumber} COMPLETE • ${chapter.title.toUpperCase()}'
-                                      : '${chapter.subtitle.toUpperCase()} • ${chapter.title.toUpperCase()}',
-                                  style: const TextStyle(
-                                    color: Color(0xFFFFFBF2),
-                                    fontFamily: 'Lilita One',
-                                    fontSize: 13,
-                                    letterSpacing: 0.6,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const Spacer(),
-                        ],
-                      ),
-
                       const Spacer(),
 
                       // Outro Keepsake Banner on final line
@@ -435,12 +392,15 @@ class _StoryCutsceneOverlayState extends State<StoryCutsceneOverlay>
                           children: [
                             // Main Wooden/Parchment Speech Card
                             Container(
-                              margin: const EdgeInsets.only(left: 72, top: 20),
-                              padding: const EdgeInsets.fromLTRB(
-                                96,
-                                18,
-                                22,
-                                18,
+                              margin: EdgeInsets.only(
+                                left: isCompact ? 46 : 72,
+                                top: isCompact ? 10 : 20,
+                              ),
+                              padding: EdgeInsets.fromLTRB(
+                                isCompact ? 62 : 96,
+                                isCompact ? 12 : 18,
+                                isCompact ? 14 : 22,
+                                isCompact ? 12 : 18,
                               ),
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
@@ -452,10 +412,12 @@ class _StoryCutsceneOverlayState extends State<StoryCutsceneOverlay>
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
                                 ),
-                                borderRadius: BorderRadius.circular(26),
+                                borderRadius: BorderRadius.circular(
+                                  isCompact ? 20 : 26,
+                                ),
                                 border: Border.all(
                                   color: const Color(0xFF78350F),
-                                  width: 4.0,
+                                  width: isCompact ? 3.2 : 4.0,
                                 ),
                                 boxShadow: const [
                                   BoxShadow(
@@ -754,8 +716,8 @@ class _StoryCutsceneOverlayState extends State<StoryCutsceneOverlay>
                                     flipX: line.isWizard,
                                     child: Image.asset(
                                       line.portraitAsset,
-                                      width: 158,
-                                      height: 174,
+                                      width: isCompact ? 102 : 158,
+                                      height: isCompact ? 112 : 174,
                                       fit: BoxFit.contain,
                                       filterQuality: FilterQuality.high,
                                     ),

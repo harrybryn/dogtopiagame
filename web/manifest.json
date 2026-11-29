@@ -1,11 +1,11 @@
 {
-    "name": "dogtopia",
-    "short_name": "dogtopia",
+    "name": "Dogtopia",
+    "short_name": "Dogtopia",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#260D02",
+    "theme_color": "#F59E0B",
+    "description": "Dogtopia - build your island and raise dogs.",
     "orientation": "landscape",
     "prefer_related_applications": false,
     "icons": [

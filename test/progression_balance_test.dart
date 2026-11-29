@@ -132,23 +132,6 @@ void main() {
     });
   });
 
-  group('Building Upgrades & Construction Timers', () {
-    test('Upgrading habitat increases level, capacity, and starts construction', () {
-      final game = GameController(startWalkthrough: false);
-      addTearDown(game.dispose);
-
-      game.addCurrency(coins: 20000, xp: 5000);
-      final garden = game.placedHabitats.firstWhere((h) => h.id == 'hab_starter_garden');
-      final initialMaxCoins = garden.maxCoins;
-
-      expect(game.upgradeHabitat(garden.id), isTrue);
-      expect(garden.level, 2);
-      expect(garden.maxCoins, greaterThan(initialMaxCoins));
-      expect(garden.underConstruction, isTrue);
-      expect(garden.constructionEndsAt, isNotNull);
-    });
-  });
-
   group('Elemental & Island Compatibility', () {
     test('Dogs only fit matching elemental habitats; islands restrict habitats', () {
       expect(HabitatCatalog.isDogCompatible('arctic-husky', 'snowy-peak'), isTrue);

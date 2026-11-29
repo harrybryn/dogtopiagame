@@ -62,6 +62,36 @@ class DogEvolutionCelebration extends CelebrationEvent {
   }
 }
 
+class DogLevelUpCelebration extends CelebrationEvent {
+  final String dogName;
+  final String breedName;
+  final String stageLabel;
+  final int newLevel;
+  final String sitImg;
+  final int coinRatePerMin;
+
+  const DogLevelUpCelebration({
+    required this.dogName,
+    required this.breedName,
+    required this.stageLabel,
+    required this.newLevel,
+    required this.sitImg,
+    required this.coinRatePerMin,
+  });
+
+  factory DogLevelUpCelebration.fromDog(DogModel dog) {
+    final info = DogStageInfo.getInfo(dog);
+    return DogLevelUpCelebration(
+      dogName: dog.name,
+      breedName: info.breedName,
+      stageLabel: info.stageLabel,
+      newLevel: info.level,
+      sitImg: info.sitImg,
+      coinRatePerMin: info.coinRatePerMin,
+    );
+  }
+}
+
 class PlayerLevelUpCelebration extends CelebrationEvent {
   final int newLevel;
   final List<CelebrationUnlockItem> unlockedItems;

@@ -69,6 +69,7 @@ class GameController extends ChangeNotifier {
   String? _selectedObstacleId;
 
   Timer? _incomeTimer;
+  Timer? _countdownTimer;
 
   // Interactive Dog Wizard walkthrough state
   bool _walkthroughActive = true;
@@ -907,6 +908,43 @@ class GameController extends ChangeNotifier {
     _incomeTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       tickIncome();
     });
+    _countdownTimer?.cancel();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      _tickLiveTimers();
+    });
+  }
+
+  void _tickLiveTimers() {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final hasActiveTimer = isHydrationRushActive ||
+        hydrationCooldownRemainingSeconds > 0 ||
+        _placedHabitats.any(
+          (h) =>
+              h.underConstruction ||
+              (h.bakingEndsAt != null && !h.readyToCollectDogfood),
+        ) ||
+        _obstaclesByIsland.values.expand((l) => l).any((o) => o.isClearing) ||
+        (_activeBreeding != null && !_activeBreeding!.readyNotified);
+    if (!hasActiveTimer) return;
+
+    final anyCompleted = _placedHabitats.any(
+          (h) =>
+              (h.underConstruction &&
+                  h.constructionEndsAt != null &&
+                  now >= h.constructionEndsAt!) ||
+              (h.isFactory &&
+                  h.bakingEndsAt != null &&
+                  !h.readyToCollectDogfood &&
+                  now >= h.bakingEndsAt!),
+        ) ||
+        (_activeBreeding != null &&
+            _activeBreeding!.isReady &&
+            !_activeBreeding!.readyNotified);
+    if (anyCompleted) {
+      tickIncome();
+    } else {
+      notifyListeners();
+    }
   }
 
   void tickIncome() {
@@ -1192,48 +1230,6 @@ class GameController extends ChangeNotifier {
   bool canPurchaseBuilding(HabitatCatalogItem item) {
     if (_level < item.requiredLevel) return false;
     return getBuildingOwnedCount(item.id) < getBuildingLimit(item.id);
-  }
-
-  // ── Building Upgrades ──
-  bool canUpgradeHabitat(HabitatModel hab) {
-    final item = HabitatCatalog.findById(hab.habitatId);
-    if (item == null) return false;
-    if (hab.underConstruction) return false;
-    if (hab.level >= item.maxUpgradeLevel) return false;
-    if (_level < item.upgradeRequiredPlayerLevel(hab.level)) return false;
-    return _coins >= item.upgradeCostForLevel(hab.level);
-  }
-
-  bool upgradeHabitat(String habitatId) {
-    final idx = _placedHabitats.indexWhere((h) => h.id == habitatId);
-    if (idx == -1) return false;
-    final hab = _placedHabitats[idx];
-    final item = HabitatCatalog.findById(hab.habitatId);
-    if (item == null || hab.underConstruction) return false;
-    if (hab.level >= item.maxUpgradeLevel) return false;
-
-    final reqLvl = item.upgradeRequiredPlayerLevel(hab.level);
-    final cost = item.upgradeCostForLevel(hab.level);
-    if (_level < reqLvl || _coins < cost) {
-      SoundManager.instance.playSadWhimper();
-      return false;
-    }
-
-    _coins -= cost;
-    hab.level += 1;
-    hab.maxCoins = item.maxCoinsForLevel(hab.level);
-    hab.maxDogfood = item.maxDogfoodForLevel(hab.level);
-
-    final durationSec = item.upgradeDurationForLevel(hab.level - 1);
-    final now = DateTime.now().millisecondsSinceEpoch;
-    hab.underConstruction = true;
-    hab.constructionDuration = durationSec;
-    hab.constructionEndsAt = now + durationSec * 1000;
-
-    _addXp(100 * hab.level);
-    SoundManager.instance.playBuild();
-    notifyListeners();
-    return true;
   }
 
   // ── Shop Offer Cooldowns & Purchase Limits ──
@@ -2147,6 +2143,7 @@ class GameController extends ChangeNotifier {
   @override
   void dispose() {
     _incomeTimer?.cancel();
+    _countdownTimer?.cancel();
     super.dispose();
   }
 }

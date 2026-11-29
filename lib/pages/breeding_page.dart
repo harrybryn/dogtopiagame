@@ -297,6 +297,76 @@ class _BreedingPageState extends State<BreedingPage>
     _showToast('${pup.breedName} Pup placed in $placedName!');
   }
 
+  Widget _buildWoodCoinPill({required bool isCompact}) {
+    final pillW = isCompact ? 132.0 : 156.0;
+    final pillH = isCompact ? 38.0 : 44.0;
+    final iconSize = (pillH * 0.52).clamp(16.0, 24.0);
+    final fontSize = (pillH * 0.34).clamp(12.0, 15.0);
+
+    return SizedBox(
+      width: pillW,
+      height: pillH,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: Image.asset(
+              'assets/ui/ResourcesPlaceHolder.webp',
+              fit: BoxFit.fill,
+              filterQuality: FilterQuality.high,
+            ),
+          ),
+          Positioned(
+            left: pillW * 0.18 - iconSize / 2,
+            top: (pillH - iconSize) / 2,
+            width: iconSize,
+            height: iconSize,
+            child: Image.asset(
+              'assets/ui/coins.png',
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+            ),
+          ),
+          Positioned(
+            left: pillW * 0.28,
+            right: pillW * 0.22,
+            top: 0,
+            bottom: 0,
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  GameController.formatCoins(widget.game.coins),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: fontSize,
+                    fontFamily: 'Lilita One',
+                    letterSpacing: 0.4,
+                    shadows: const [
+                      Shadow(
+                        color: Color(0xFF3B1404),
+                        offset: Offset(0, 1.5),
+                        blurRadius: 1,
+                      ),
+                      Shadow(
+                        color: Colors.black,
+                        offset: Offset(0, 2),
+                        blurRadius: 3,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p1 = _findDogById(_parent1Id);
@@ -407,83 +477,7 @@ class _BreedingPageState extends State<BreedingPage>
                       ),
                     ),
                     const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF9F1239), Color(0xFF4C0519)],
-                        ),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: const Color(0xFFFDA4AF),
-                          width: 2,
-                        ),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x66000000),
-                            blurRadius: 8,
-                            offset: Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.favorite_rounded,
-                            color: Color(0xFFFDA4AF),
-                            size: 18,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'BREEDING DEN',
-                            style: TextStyle(
-                              color: const Color(0xFFFFF1F2),
-                              fontFamily: 'Lilita One',
-                              fontSize: isCompact ? 14 : 17,
-                              letterSpacing: 0.8,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xCC290E02),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: const Color(0xFFFBBF24),
-                          width: 1.6,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Image.asset(
-                            'assets/ui/coins.png',
-                            width: 18,
-                            height: 18,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            GameController.formatCoins(widget.game.coins),
-                            style: const TextStyle(
-                              color: Color(0xFFFEF08A),
-                              fontFamily: 'Lilita One',
-                              fontSize: 13.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    _buildWoodCoinPill(isCompact: isCompact),
                   ],
                 ),
               ),

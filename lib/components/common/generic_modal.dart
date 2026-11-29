@@ -27,21 +27,30 @@ class GenericModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final screenSize = MediaQuery.of(context).size;
-    final maxAllowedW = (screenSize.width - 32).clamp(280.0, maxWidth);
-    final maxAllowedH = screenSize.height * 0.92;
+    final screenSize = MediaQuery.sizeOf(context);
+    final isCompact = screenSize.height < 520;
+    const double fixedMaxWidth = 760.0;
+    const double nativeAspect = 1402.0 / 1122.0;
 
-    // Maintain native GenericModal.png aspect ratio (1402 : 1122 ≈ 1.25 : 1)
+    final maxAllowedW =
+        (screenSize.width - (isCompact ? 20 : 32)).clamp(280.0, fixedMaxWidth);
+    final maxAllowedH = screenSize.height * (isCompact ? 0.94 : 0.90);
+
+    // Maintain native GenericModal.png aspect ratio (1402 : 1122) across all
+    // dialogs so every GenericModal shares the exact same size and proportions.
     double modalW = maxAllowedW;
-    double modalH = modalW * (1122.0 / 1402.0);
+    double modalH = modalW / nativeAspect;
     if (modalH > maxAllowedH) {
       modalH = maxAllowedH;
-      modalW = modalH * (1402.0 / 1122.0);
+      modalW = min(maxAllowedW, modalH * nativeAspect);
     }
 
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: isCompact ? 10 : 16,
+        vertical: isCompact ? 6 : 16,
+      ),
       child: Center(
         child: SizedBox(
           width: modalW,
@@ -104,16 +113,19 @@ class GenericModal extends StatelessWidget {
                 ),
               ),
 
-              // Inner content area inside the parchment frame — bounded for ListViews and scrolls
+              // Inner content area inside the parchment frame — pixel-matched to GenericModal.png
               Positioned(
-                left: modalW * 0.12,
-                right: modalW * 0.12,
-                top: modalH * 0.225,
-                bottom: modalH * 0.12,
+                left: modalW * 0.105,
+                right: modalW * 0.105,
+                top: modalH * 0.238,
+                bottom: modalH * 0.148,
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(14),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: (modalW * 0.012).clamp(6.0, 10.0),
+                      vertical: (modalH * 0.014).clamp(6.0, 10.0),
+                    ),
                     child: scrollable
                         ? SingleChildScrollView(child: child)
                         : child,
