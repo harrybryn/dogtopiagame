@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'network_probe_stub.dart';
+export 'network_probe_stub.dart' show NetworkProbeResult;
 
 void registerBrowserNetworkListeners(void Function() onStatusChanged) {}
 

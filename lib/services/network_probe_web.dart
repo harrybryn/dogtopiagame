@@ -3,6 +3,7 @@ import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
 import 'network_probe_stub.dart';
+export 'network_probe_stub.dart' show NetworkProbeResult;
 
 @JS('navigator.onLine')
 external bool get _navigatorOnLine;
