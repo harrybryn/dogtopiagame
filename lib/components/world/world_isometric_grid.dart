@@ -102,6 +102,7 @@ class WorldIsometricGrid extends StatefulWidget {
   final bool isLot1Unlocked;
   final bool isLot2Unlocked;
   final bool isIslandHydrated;
+  final bool isVisitMode;
   final Function(ObstacleModel)? onSelectObstacle;
   final Function(String obstacleId)? onStartClearingObstacle;
   final Function(String obstacleId)? onCompleteClearingObstacle;
@@ -137,6 +138,7 @@ class WorldIsometricGrid extends StatefulWidget {
     this.isLot1Unlocked = false,
     this.isLot2Unlocked = false,
     this.isIslandHydrated = true,
+    this.isVisitMode = false,
     this.onSelectObstacle,
     this.onStartClearingObstacle,
     this.onCompleteClearingObstacle,
@@ -839,10 +841,13 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
   List<Widget> _buildCollectionBubbles(HabitatModel hab) {
     final isBreedingDen = hab.habitatId == 'breeding-den';
     final breeding = isBreedingDen ? widget.activeBreeding : null;
-    final showCoins =
-        hab.dogs.isNotEmpty && hab.readyToCollect && hab.coinsAccumulated > 0;
-    final showFood =
-        hab.readyToCollectDogfood && hab.dogfoodAccumulated > 0;
+    final showCoins = !widget.isVisitMode &&
+        hab.dogs.isNotEmpty &&
+        hab.readyToCollect &&
+        hab.coinsAccumulated > 0;
+    final showFood = !widget.isVisitMode &&
+        hab.readyToCollectDogfood &&
+        hab.dogfoodAccumulated > 0;
     if (!showCoins && !showFood && breeding == null) return const [];
 
     final corners = getHabitatCorners(hab.col, hab.row, hab.sizeW, hab.sizeH);

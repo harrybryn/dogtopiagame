@@ -267,7 +267,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     },
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
+                        horizontal: 18,
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
@@ -279,33 +279,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                         style: TextStyle(
                           color: Colors.white,
                           fontFamily: 'Lilita One',
-                          fontSize: 13,
-                          letterSpacing: 0.4,
-                        ),
-                      ),
-                    ),
-                  ),
-                  HoverScale(
-                    scale: 1.05,
-                    onTap: () {
-                      SoundManager.instance.playClick();
-                      Navigator.of(ctx).pop('connect');
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF10B981),
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                      child: const Text(
-                        'CONNECT NOW',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontFamily: 'Lilita One',
-                          fontSize: 13,
+                          fontSize: 13.5,
                           letterSpacing: 0.4,
                         ),
                       ),
@@ -319,9 +293,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
       ),
     );
     if (!mounted) return;
-    if (choice == 'connect') {
-      await _handleGoogleConnect();
-    } else if (choice == 'switch') {
+    if (choice == 'switch') {
       await _handleGoogleLoginExisting();
     }
   }

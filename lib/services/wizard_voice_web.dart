@@ -21,15 +21,35 @@ external JSString _createObjectUrl(JSObject blob);
 
 @JS('Audio')
 extension type _HTMLAudioElement._(JSObject _) implements JSObject {
-  external factory _HTMLAudioElement(JSString src);
+  external factory _HTMLAudioElement();
+  external set src(JSString value);
+  external set playsInline(bool value);
   external set volume(double value);
   external set currentTime(double value);
   external double get currentTime;
   external double get duration;
   external set onended(JSFunction? value);
   external set onerror(JSFunction? value);
+  external void load();
   external JSPromise<JSAny?> play();
   external void pause();
+}
+
+_HTMLAudioElement _acquireSharedAudio(String objectUrl) {
+  final existing = globalContext.getProperty<JSObject?>('__dogtopiaAudio'.toJS);
+  final _HTMLAudioElement audio;
+  if (existing != null) {
+    audio = _HTMLAudioElement._(existing);
+  } else {
+    audio = _HTMLAudioElement();
+    audio.playsInline = true;
+    globalContext.setProperty('__dogtopiaAudio'.toJS, audio);
+  }
+  audio.onended = null;
+  audio.onerror = null;
+  audio.src = objectUrl.toJS;
+  audio.load();
+  return audio;
 }
 
 @JS('SpeechSynthesisUtterance')
@@ -594,7 +614,7 @@ Future<bool> _tryPlayElevenLabs(
     }
 
     _stopActiveAudio();
-    final audio = _HTMLAudioElement(objectUrl.toJS);
+    final audio = _acquireSharedAudio(objectUrl);
     audio.volume = volume.clamp(0.0, 1.0);
     _activeAudio = audio;
 

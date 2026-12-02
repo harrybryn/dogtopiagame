@@ -39,28 +39,98 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700;800;900&family=Lilita+One&display=swap" rel="stylesheet">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #120601;
+      overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
 </head>
 <body>
   <script>
     (function () {
-      var tried = false;
-      function tryLandscapeLock() {
-        if (tried) return;
-        tried = true;
-        var isTouchMobile = window.matchMedia &&
-          window.matchMedia('(pointer: coarse)').matches &&
-          Math.min(window.innerWidth, window.innerHeight) < 700;
-        if (!isTouchMobile) return;
-        var docEl = document.documentElement;
-        if (docEl && docEl.requestFullscreen) {
-          docEl.requestFullscreen().then(function () {
-            if (screen.orientation && screen.orientation.lock) {
-              screen.orientation.lock('landscape').catch(function () {});
+      // 1. Mobile audio unlocker: iOS Safari & Android Chrome block audio.play()
+      // after async fetch('/api/tts') unless a shared <audio> element was first
+      // unlocked synchronously inside a user gesture.
+      var silentWav = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+      var sharedAudio = new Audio();
+      sharedAudio.setAttribute('playsinline', '');
+      sharedAudio.playsInline = true;
+      sharedAudio.preload = 'auto';
+      window.__dogtopiaAudio = sharedAudio;
+
+      var audioUnlocked = false;
+      function unlockAudio() {
+        if (audioUnlocked) return;
+        try {
+          // Only prime with silent WAV if nothing real is currently playing.
+          if (!sharedAudio.src || sharedAudio.paused) {
+            sharedAudio.src = silentWav;
+            var p = sharedAudio.play();
+            if (p && typeof p.then === 'function') {
+              p.then(function () {
+                audioUnlocked = true;
+                if (sharedAudio.src === silentWav) {
+                  sharedAudio.pause();
+                  sharedAudio.currentTime = 0;
+                }
+              }).catch(function () {});
+            } else {
+              audioUnlocked = true;
             }
+          } else {
+            audioUnlocked = true;
+          }
+        } catch (_) {}
+      }
+      window.addEventListener('pointerdown', unlockAudio, { passive: true });
+      window.addEventListener('touchstart', unlockAudio, { passive: true });
+      window.addEventListener('click', unlockAudio, { passive: true });
+
+      // 2. Mobile landscape auto-rotate lock (supports landscape-primary & secondary).
+      var orientationLocked = false;
+      function isTouchMobile() {
+        var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        var smallSide = Math.min(window.screen.width || window.innerWidth, window.screen.height || window.innerHeight);
+        return coarse && smallSide < 900;
+      }
+
+      function lockLandscape() {
+        if (orientationLocked || !isTouchMobile()) return;
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').then(function () {
+            orientationLocked = true;
           }).catch(function () {});
         }
       }
-      window.addEventListener('pointerdown', tryLandscapeLock, { once: true, passive: true });
+
+      function tryFullscreenAndLandscape() {
+        if (orientationLocked || !isTouchMobile()) return;
+        lockLandscape();
+        if (orientationLocked) return;
+        var docEl = document.documentElement;
+        var reqFs = docEl && (docEl.requestFullscreen || docEl.webkitRequestFullscreen);
+        if (reqFs && !document.fullscreenElement && !document.webkitFullscreenElement) {
+          try {
+            var res = reqFs.call(docEl);
+            if (res && typeof res.then === 'function') {
+              res.then(lockLandscape).catch(function () {});
+            }
+          } catch (_) {}
+        }
+      }
+
+      // Standalone / PWA bookmarks on Android can lock orientation immediately on load.
+      lockLandscape();
+      window.addEventListener('load', lockLandscape);
+      window.addEventListener('pointerdown', tryFullscreenAndLandscape, { passive: true });
+      window.addEventListener('touchend', tryFullscreenAndLandscape, { passive: true });
     })();
   </script>
   <script src="flutter_bootstrap.js" async></script>

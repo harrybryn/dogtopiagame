@@ -112,6 +112,8 @@ class SocialService {
       CloudSaveService.instance.isAvailable &&
       CloudSaveService.instance.isSignedIn;
 
+  String? get currentUserId => isAvailable ? _myId : null;
+
   SupabaseClient get _client => Supabase.instance.client;
   String? get _myId => _client.auth.currentUser?.id;
 

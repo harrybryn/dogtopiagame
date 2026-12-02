@@ -282,6 +282,7 @@ class _FriendVisitPageState extends State<FriendVisitPage> {
                                   habitats: _islandHabitats,
                                   surfaceAsset: currentIsland.surfaceAsset,
                                   selectedHabitatId: _selectedHabitatId,
+                                  isVisitMode: true,
                                   obstacles: _friend
                                       .obstaclesForIsland(_currentIslandId),
                                   isLotExpansionUnlocked:

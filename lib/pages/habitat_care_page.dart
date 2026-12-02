@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../state/game_controller.dart';
 import '../models/habitat_model.dart';
 import '../models/dog_model.dart';
@@ -9,6 +10,7 @@ import '../models/habitat_catalog.dart';
 import '../models/walkthrough_step.dart';
 import '../components/common/hover_scale.dart';
 import '../services/audio_service.dart';
+import '../services/social_service.dart';
 
 class HabitatCarePage extends StatefulWidget {
   final GameController game;
@@ -47,6 +49,7 @@ class _HabitatCarePageState extends State<HabitatCarePage>
   int _feedNonce = 0;
   int _levelUpNonce = 0;
   String? _toastMessage;
+  Set<String> _fedVisitDogIdsToday = <String>{};
 
   // Interactive Bath Mini-Game state
   _BathStage _bathStage = _BathStage.none;
@@ -71,6 +74,40 @@ class _HabitatCarePageState extends State<HabitatCarePage>
       duration: const Duration(seconds: 1),
     )..addListener(_onBathTick);
     _syncDirtSpotsForCurrentDog();
+    if (widget.isVisitMode) {
+      _loadVisitFedDogs();
+    }
+  }
+
+  String get _visitFeedPrefKey {
+    final now = DateTime.now();
+    final day =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final viewer = SocialService.instance.currentUserId ?? 'guest';
+    final friendId = widget.visitFriend?.id ?? 'unknown';
+    return 'visit_fed_dogs_${viewer}_${friendId}_$day';
+  }
+
+  Future<void> _loadVisitFedDogs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final list = prefs.getStringList(_visitFeedPrefKey) ?? const <String>[];
+      if (!mounted) return;
+      setState(() {
+        _fedVisitDogIdsToday = list.toSet();
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _markVisitDogFedToday(String dogId) async {
+    _fedVisitDogIdsToday.add(dogId);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(
+        _visitFeedPrefKey,
+        _fedVisitDogIdsToday.toList(),
+      );
+    } catch (_) {}
   }
 
   void _syncDirtSpotsForCurrentDog() {
@@ -284,6 +321,12 @@ class _HabitatCarePageState extends State<HabitatCarePage>
   }
 
   bool _feedVisitDog(DogModel dog) {
+    if (_fedVisitDogIdsToday.contains(dog.id)) {
+      SoundManager.instance.playClick();
+      _showToast('You already fed ${dog.name} today! Come back tomorrow.');
+      return false;
+    }
+
     final info = DogStageInfo.getInfo(dog);
     if (!widget.game.spendCurrency(kibble: info.kibbleCostPerFeed)) {
       SoundManager.instance.playSadWhimper();
@@ -303,6 +346,7 @@ class _HabitatCarePageState extends State<HabitatCarePage>
       }
     }
 
+    _markVisitDogFedToday(dog.id);
     widget.visitFriend?.helpCount += 1;
     SoundManager.instance.playFeed();
     if (dog.level > prevLevel) {
@@ -312,6 +356,8 @@ class _HabitatCarePageState extends State<HabitatCarePage>
         force: true,
       );
       _showToast('LEVEL UP! ${dog.name} is now Level ${dog.level}!');
+    } else {
+      _showToast('Fed ${dog.name}! (1/1 daily visit feed)');
     }
     return true;
   }
@@ -324,11 +370,10 @@ class _HabitatCarePageState extends State<HabitatCarePage>
     bool leveledUp = false;
 
     if (widget.isVisitMode) {
-      for (int i = 0; i < steps; i++) {
-        final prevLevel = dog.level;
-        if (!_feedVisitDog(dog)) break;
+      final prevLevel = dog.level;
+      if (_feedVisitDog(dog)) {
         fedAny = true;
-        if (dog.level > prevLevel) leveledUp = true;
+        leveledUp = dog.level > prevLevel;
       }
       setState(() {
         if (fedAny) _feedNonce++;
@@ -578,22 +623,24 @@ class _HabitatCarePageState extends State<HabitatCarePage>
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          _buildWoodResourcePill(
-                            iconAsset: 'assets/ui/diamonds.png',
-                            value: '${widget.game.crystals}',
-                            onPlus: widget.onBackToWorld,
-                            pillW: pillW,
-                            pillH: pillH,
-                          ),
-                          SizedBox(width: isCompact ? 6 : 8),
-                          _buildWoodResourcePill(
-                            iconAsset: 'assets/ui/coins.png',
-                            value: _fmt(widget.game.coins),
-                            onPlus: widget.onBackToWorld,
-                            pillW: pillW,
-                            pillH: pillH,
-                          ),
-                          SizedBox(width: isCompact ? 6 : 8),
+                          if (!widget.isVisitMode) ...[
+                            _buildWoodResourcePill(
+                              iconAsset: 'assets/ui/diamonds.png',
+                              value: '${widget.game.crystals}',
+                              onPlus: widget.onBackToWorld,
+                              pillW: pillW,
+                              pillH: pillH,
+                            ),
+                            SizedBox(width: isCompact ? 6 : 8),
+                            _buildWoodResourcePill(
+                              iconAsset: 'assets/ui/coins.png',
+                              value: _fmt(widget.game.coins),
+                              onPlus: widget.onBackToWorld,
+                              pillW: pillW,
+                              pillH: pillH,
+                            ),
+                            SizedBox(width: isCompact ? 6 : 8),
+                          ],
                           _buildWoodResourcePill(
                             iconAsset: 'assets/ui/dogfood.png',
                             value: _fmt(widget.game.kibble),
@@ -1220,154 +1267,212 @@ class _HabitatCarePageState extends State<HabitatCarePage>
                                 children: [
                                   Expanded(
                                     flex: 5,
-                                    child: Row(
-                                      key: widget.walkthroughKeys?[
-                                          WalkthroughTargets.careFeedButton],
-                                      children: [
-                                        // Primary Feed Button
-                                        Expanded(
-                                          flex: 3,
-                                          child: HoverScale(
-                                      scale: hasEnoughKibble ? 1.05 : 1.0,
-                                      onTap: hasEnoughKibble
-                                          ? () => _feedSteps(1)
-                                          : null,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 8, vertical: 7),
-                                        decoration: BoxDecoration(
-                                          gradient: hasEnoughKibble
-                                              ? const LinearGradient(
-                                                  colors: [
-                                                    Color(0xFFFBBF24),
-                                                    Color(0xFFD97706),
-                                                  ],
-                                                  begin: Alignment.topCenter,
-                                                  end: Alignment.bottomCenter,
-                                                )
-                                              : const LinearGradient(
-                                                  colors: [
-                                                    Color(0xFF9CA3AF),
-                                                    Color(0xFF6B7280),
-                                                  ],
-                                                  begin: Alignment.topCenter,
-                                                  end: Alignment.bottomCenter,
+                                    child: Builder(
+                                      builder: (context) {
+                                        final alreadyFedToday =
+                                            widget.isVisitMode &&
+                                                _fedVisitDogIdsToday
+                                                    .contains(dog.id);
+                                        final canFeedNow =
+                                            hasEnoughKibble && !alreadyFedToday;
+                                        return Row(
+                                          key: widget.walkthroughKeys?[
+                                              WalkthroughTargets
+                                                  .careFeedButton],
+                                          children: [
+                                            // Primary Feed Button
+                                            Expanded(
+                                              flex: 3,
+                                              child: HoverScale(
+                                                scale: canFeedNow ? 1.05 : 1.0,
+                                                onTap: canFeedNow
+                                                    ? () => _feedSteps(1)
+                                                    : (alreadyFedToday
+                                                        ? () => _showToast(
+                                                              'You already fed ${dog.name} today! Come back tomorrow.',
+                                                            )
+                                                        : null),
+                                                child: Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 7),
+                                                  decoration: BoxDecoration(
+                                                    gradient: canFeedNow
+                                                        ? const LinearGradient(
+                                                            colors: [
+                                                              Color(0xFFFBBF24),
+                                                              Color(0xFFD97706),
+                                                            ],
+                                                            begin: Alignment
+                                                                .topCenter,
+                                                            end: Alignment
+                                                                .bottomCenter,
+                                                          )
+                                                        : const LinearGradient(
+                                                            colors: [
+                                                              Color(0xFF9CA3AF),
+                                                              Color(0xFF6B7280),
+                                                            ],
+                                                            begin: Alignment
+                                                                .topCenter,
+                                                            end: Alignment
+                                                                .bottomCenter,
+                                                          ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            14),
+                                                    border: Border.all(
+                                                        color: const Color(
+                                                            0xFFFEF3C7),
+                                                        width: 1.5),
+                                                    boxShadow: const [
+                                                      BoxShadow(
+                                                        color:
+                                                            Color(0x40000000),
+                                                        blurRadius: 6,
+                                                        offset: Offset(0, 2),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  child: FittedBox(
+                                                    fit: BoxFit.scaleDown,
+                                                    child: Row(
+                                                      mainAxisAlignment:
+                                                          MainAxisAlignment
+                                                              .center,
+                                                      children: [
+                                                        Image.asset(
+                                                          'assets/ui/dogfood.png',
+                                                          width: 18,
+                                                          height: 18,
+                                                          fit: BoxFit.contain,
+                                                        ),
+                                                        const SizedBox(
+                                                            width: 6),
+                                                        Column(
+                                                          crossAxisAlignment:
+                                                              CrossAxisAlignment
+                                                                  .start,
+                                                          mainAxisSize:
+                                                              MainAxisSize.min,
+                                                          children: [
+                                                            Text(
+                                                              alreadyFedToday
+                                                                  ? 'FED TODAY'
+                                                                  : 'FEED',
+                                                              style:
+                                                                  const TextStyle(
+                                                                color: Color(
+                                                                    0xFF3B1404),
+                                                                fontFamily:
+                                                                    'Lilita One',
+                                                                fontSize: 12,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w900,
+                                                                height: 1.0,
+                                                              ),
+                                                            ),
+                                                            Text(
+                                                              alreadyFedToday
+                                                                  ? '1x/day limit'
+                                                                  : (widget
+                                                                          .isVisitMode
+                                                                      ? '${info.kibbleCostPerFeed} Kibble · 1/day'
+                                                                      : '${info.kibbleCostPerFeed} Kibble'),
+                                                              style:
+                                                                  const TextStyle(
+                                                                color: Color(
+                                                                    0xFF451A03),
+                                                                fontFamily:
+                                                                    'Fredoka',
+                                                                fontSize: 9,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .bold,
+                                                                height: 1.0,
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
                                                 ),
-                                          borderRadius:
-                                              BorderRadius.circular(14),
-                                          border: Border.all(
-                                              color: const Color(0xFFFEF3C7),
-                                              width: 1.5),
-                                          boxShadow: const [
-                                            BoxShadow(
-                                              color: Color(0x40000000),
-                                              blurRadius: 6,
-                                              offset: Offset(0, 2),
-                                            ),
-                                          ],
-                                        ),
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              Image.asset(
-                                                'assets/ui/dogfood.png',
-                                                width: 18,
-                                                height: 18,
-                                                fit: BoxFit.contain,
                                               ),
+                                            ),
+                                            if (!widget.isVisitMode) ...[
                                               const SizedBox(width: 6),
-                                              Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  const Text(
-                                                    'FEED',
-                                                    style: TextStyle(
-                                                      color: Color(0xFF3B1404),
-                                                      fontFamily: 'Lilita One',
-                                                      fontSize: 12,
-                                                      fontWeight:
-                                                          FontWeight.w900,
-                                                      height: 1.0,
+
+                                              // Quick Feed x4 (or remaining)
+                                              Expanded(
+                                                flex: 2,
+                                                child: HoverScale(
+                                                  scale: hasEnoughKibble
+                                                      ? 1.05
+                                                      : 1.0,
+                                                  onTap: hasEnoughKibble
+                                                      ? () => _feedSteps(
+                                                          4 - dog.feedProgress)
+                                                      : null,
+                                                  child: Container(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                        horizontal: 8,
+                                                        vertical: 10),
+                                                    decoration: BoxDecoration(
+                                                      gradient:
+                                                          const LinearGradient(
+                                                        colors: [
+                                                          Color(0xFFFDE047),
+                                                          Color(0xFFF59E0B),
+                                                        ],
+                                                        begin:
+                                                            Alignment.topCenter,
+                                                        end: Alignment
+                                                            .bottomCenter,
+                                                      ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              14),
+                                                      border: Border.all(
+                                                          color: Colors.white,
+                                                          width: 1.5),
+                                                      boxShadow: const [
+                                                        BoxShadow(
+                                                          color:
+                                                              Color(0x40000000),
+                                                          blurRadius: 6,
+                                                          offset: Offset(0, 2),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                    alignment: Alignment.center,
+                                                    child: FittedBox(
+                                                      fit: BoxFit.scaleDown,
+                                                      child: Text(
+                                                        'FEED X${4 - dog.feedProgress}',
+                                                        style: const TextStyle(
+                                                          color:
+                                                              Color(0xFF3B1404),
+                                                          fontFamily:
+                                                              'Lilita One',
+                                                          fontSize: 11.5,
+                                                          fontWeight:
+                                                              FontWeight.w900,
+                                                          letterSpacing: 0.3,
+                                                          height: 1.0,
+                                                        ),
+                                                      ),
                                                     ),
                                                   ),
-                                                  Text(
-                                                    '${info.kibbleCostPerFeed} Kibble',
-                                                    style: const TextStyle(
-                                                      color: Color(0xFF451A03),
-                                                      fontFamily: 'Fredoka',
-                                                      fontSize: 9,
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                      height: 1.0,
-                                                    ),
-                                                  ),
-                                                ],
+                                                ),
                                               ),
                                             ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-
-                                  // Quick Feed x4 (or remaining)
-                                  Expanded(
-                                    flex: 2,
-                                    child: HoverScale(
-                                      scale: hasEnoughKibble ? 1.05 : 1.0,
-                                      onTap: hasEnoughKibble
-                                          ? () => _feedSteps(
-                                              4 - dog.feedProgress)
-                                          : null,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 8, vertical: 10),
-                                        decoration: BoxDecoration(
-                                          gradient: const LinearGradient(
-                                            colors: [
-                                              Color(0xFFFDE047),
-                                              Color(0xFFF59E0B),
-                                            ],
-                                            begin: Alignment.topCenter,
-                                            end: Alignment.bottomCenter,
-                                          ),
-                                          borderRadius:
-                                              BorderRadius.circular(14),
-                                          border: Border.all(
-                                              color: Colors.white, width: 1.5),
-                                          boxShadow: const [
-                                            BoxShadow(
-                                              color: Color(0x40000000),
-                                              blurRadius: 6,
-                                              offset: Offset(0, 2),
-                                            ),
                                           ],
-                                        ),
-                                        alignment: Alignment.center,
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            'FEED X${4 - dog.feedProgress}',
-                                            style: const TextStyle(
-                                              color: Color(0xFF3B1404),
-                                              fontFamily: 'Lilita One',
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w900,
-                                              letterSpacing: 0.3,
-                                              height: 1.0,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                      ],
+                                        );
+                                      },
                                     ),
                                   ),
                                   const SizedBox(width: 6),

@@ -6,9 +6,11 @@ import 'state/game_controller.dart';
 import 'services/audio_service.dart';
 import 'services/cloud_save_service.dart';
 import 'services/local_save_service.dart';
+import 'services/network_status_service.dart';
 import 'services/social_service.dart';
 import 'components/common/existing_account_dialog.dart';
 import 'components/common/loading_screen.dart';
+import 'components/common/network_status_overlay.dart';
 import 'components/common/celebration_modal.dart';
 import 'components/common/username_setup_overlay.dart';
 import 'components/common/walkthrough_overlay.dart';
@@ -162,6 +164,7 @@ class _DogtopiaRootState extends State<DogtopiaRoot>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    NetworkStatusService.instance.startMonitoring();
     _game.addListener(_onGameStateChanged);
 
     _giftSub = SocialService.instance.onGiftNotification.listen((msg) {
@@ -526,6 +529,7 @@ class _DogtopiaRootState extends State<DogtopiaRoot>
                   event: _game.currentCelebration!,
                   onDismiss: _game.dismissCelebration,
                 ),
+              const NetworkStatusOverlay(),
               if (_giftBannerMessage != null)
                 Positioned(
                   top: 16,
