@@ -490,12 +490,35 @@ class WorldHUD extends StatelessWidget {
           ),
         ),
 
-        // ── BOTTOM-RIGHT 3D BUILD BUTTON (shop.png) Enlarged with Hover ──
+        // ── BOTTOM-RIGHT ISLANDS + 3D BUILD BUTTON ──
         Positioned(
           bottom: 16,
           right: 16,
-          child: HoverScale(
-            key: walkthroughKeys?[WalkthroughTargets.hudBuild],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              if (onOpenIslands != null &&
+                  (selectedHab == null || selectedHab.underConstruction)) ...[
+                KeyedSubtree(
+                  key: walkthroughKeys?[WalkthroughTargets.hudIslands],
+                  child: _buildBadgeButton(
+                    asset: 'assets/ui/IslandIcon.png',
+                    label: 'ISLANDS',
+                    textLeftPercent: 0.49,
+                    textTopPercent: 0.535,
+                    textWidthPercent: 0.56,
+                    fontSize: 15.0,
+                    tooltip: 'Explore World Islands (${game.currentIsland.name})',
+                    onTap: onOpenIslands!,
+                    badgeW: 118.0 * badgeScale,
+                    badgeH: 124.0 * badgeScale,
+                  ),
+                ),
+                SizedBox(height: isCompact ? 6 : 10),
+              ],
+              HoverScale(
+                key: walkthroughKeys?[WalkthroughTargets.hudBuild],
             scale: 1.08,
             onTap: onOpenBuild,
             tooltip: 'Open Habitat & Building Store',
@@ -556,30 +579,9 @@ class WorldHUD extends StatelessWidget {
               ),
             ),
           ),
-        ),
-
-        // ── BOTTOM-LEFT ISLANDS BADGE BUTTON (IslandIcon.png) ──
-        if (onOpenIslands != null &&
-            (selectedHab == null || selectedHab.underConstruction))
-          Positioned(
-            bottom: 16,
-            left: 14,
-            child: KeyedSubtree(
-              key: walkthroughKeys?[WalkthroughTargets.hudIslands],
-              child: _buildBadgeButton(
-                asset: 'assets/ui/IslandIcon.png',
-                label: 'ISLANDS',
-                textLeftPercent: 0.49,
-                textTopPercent: 0.535,
-                textWidthPercent: 0.56,
-                fontSize: 15.0,
-                tooltip: 'Explore World Islands (${game.currentIsland.name})',
-                onTap: onOpenIslands!,
-                badgeW: 118.0 * badgeScale,
-                badgeH: 124.0 * badgeScale,
-              ),
-            ),
+            ],
           ),
+        ),
 
         // ── HABITAT ACTION CONTROLS BAR (When a completed habitat is tapped) ──
         if (selectedHab != null && !selectedHab.underConstruction)

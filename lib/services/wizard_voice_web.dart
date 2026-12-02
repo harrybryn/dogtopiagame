@@ -1,11 +1,36 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
 typedef WordBoundaryCallback = void Function(int charIndex);
 
+const String _ttsEndpoint = String.fromEnvironment(
+  'ELEVENLABS_TTS_URL',
+  defaultValue: '/api/tts',
+);
+
 @JS('window.speechSynthesis')
 external JSObject? get _speechSynthesis;
+
+@JS('fetch')
+external JSPromise<JSObject> _jsFetch(JSString url, JSAny? options);
+
+@JS('URL.createObjectURL')
+external JSString _createObjectUrl(JSObject blob);
+
+@JS('Audio')
+extension type _HTMLAudioElement._(JSObject _) implements JSObject {
+  external factory _HTMLAudioElement(JSString src);
+  external set volume(double value);
+  external set currentTime(double value);
+  external double get currentTime;
+  external double get duration;
+  external set onended(JSFunction? value);
+  external set onerror(JSFunction? value);
+  external JSPromise<JSAny?> play();
+  external void pause();
+}
 
 @JS('SpeechSynthesisUtterance')
 extension type _SpeechSynthesisUtterance._(JSObject _) implements JSObject {
@@ -21,49 +46,257 @@ extension type _SpeechSynthesisUtterance._(JSObject _) implements JSObject {
 }
 
 int _speechGeneration = 0;
+_HTMLAudioElement? _activeAudio;
+Timer? _audioBoundaryTimer;
+final Map<String, String> _elevenLabsUrlCache = {};
+bool _elevenLabsDisabledForSession = false;
 
-JSObject? _pickWizardVoice(JSObject synth, {String voiceStyle = 'wizard'}) {
+class _VoiceProfile {
+  final List<String> preferredVoices;
+  final double naturalPitch;
+  final double localPitch;
+  final double rate;
+  final bool preferFemale;
+
+  const _VoiceProfile({
+    required this.preferredVoices,
+    required this.naturalPitch,
+    required this.localPitch,
+    required this.rate,
+    this.preferFemale = false,
+  });
+}
+
+_VoiceProfile _profileFor({
+  required String speaker,
+  required String voiceStyle,
+}) {
+  final key = speaker.trim().toLowerCase();
+
+  if (key.contains('barnaby')) {
+    return const _VoiceProfile(
+      preferredVoices: [
+        'microsoft george',
+        'google uk english male',
+        'microsoft roger',
+        'daniel',
+        'arthur',
+        'microsoft ryan',
+      ],
+      naturalPitch: 0.85,
+      localPitch: 0.88,
+      rate: 0.90,
+    );
+  }
+  if (key.contains('biscuit')) {
+    return const _VoiceProfile(
+      preferredVoices: [
+        'microsoft brian',
+        'microsoft davis',
+        'microsoft guy',
+        'microsoft tony',
+      ],
+      naturalPitch: 0.60,
+      localPitch: 0.70,
+      rate: 0.86,
+    );
+  }
+  if (key.contains('pug')) {
+    return const _VoiceProfile(
+      preferredVoices: [
+        'microsoft jenny',
+        'google us english',
+        'samantha',
+        'karen',
+        'microsoft ana',
+      ],
+      naturalPitch: 1.32,
+      localPitch: 1.26,
+      rate: 1.05,
+      preferFemale: true,
+    );
+  }
+  if (key.contains('anubis')) {
+    return const _VoiceProfile(
+      preferredVoices: [
+        'microsoft ryan',
+        'arthur',
+        'daniel',
+        'google uk english male',
+        'microsoft andrew',
+      ],
+      naturalPitch: 0.76,
+      localPitch: 0.80,
+      rate: 0.84,
+    );
+  }
+  if (key == 'rex') {
+    return const _VoiceProfile(
+      preferredVoices: [
+        'microsoft steffan',
+        'microsoft christopher',
+        'microsoft andrew',
+        'microsoft eric',
+      ],
+      naturalPitch: 0.68,
+      localPitch: 0.74,
+      rate: 0.94,
+    );
+  }
+  if (key.contains('frost')) {
+    return const _VoiceProfile(
+      preferredVoices: [
+        'microsoft guy',
+        'microsoft eric',
+        'google us english',
+        'oliver',
+      ],
+      naturalPitch: 1.06,
+      localPitch: 1.04,
+      rate: 1.01,
+    );
+  }
+  if (key.contains('bramble')) {
+    return const _VoiceProfile(
+      preferredVoices: [
+        'microsoft aria',
+        'microsoft libby',
+        'oliver',
+        'google uk english female',
+      ],
+      naturalPitch: 1.16,
+      localPitch: 1.14,
+      rate: 1.00,
+      preferFemale: true,
+    );
+  }
+  if (key.contains('koda')) {
+    return const _VoiceProfile(
+      preferredVoices: [
+        'oliver',
+        'microsoft andrew',
+        'daniel',
+        'microsoft brian',
+      ],
+      naturalPitch: 0.90,
+      localPitch: 0.92,
+      rate: 0.86,
+    );
+  }
+  if (key.contains('sunny')) {
+    return const _VoiceProfile(
+      preferredVoices: [
+        'microsoft jenny',
+        'microsoft aria',
+        'samantha',
+        'google us english',
+      ],
+      naturalPitch: 1.12,
+      localPitch: 1.10,
+      rate: 0.99,
+      preferFemale: true,
+    );
+  }
+  if (key.contains('anchor')) {
+    return const _VoiceProfile(
+      preferredVoices: [
+        'microsoft davis',
+        'microsoft tony',
+        'microsoft brian',
+        'microsoft christopher',
+      ],
+      naturalPitch: 0.62,
+      localPitch: 0.70,
+      rate: 0.88,
+    );
+  }
+  if (key.contains('celeste')) {
+    return const _VoiceProfile(
+      preferredVoices: [
+        'microsoft sonia',
+        'microsoft libby',
+        'microsoft aria',
+        'serena',
+        'fiona',
+      ],
+      naturalPitch: 1.22,
+      localPitch: 1.18,
+      rate: 0.87,
+      preferFemale: true,
+    );
+  }
+  if (key.contains('chronos')) {
+    return const _VoiceProfile(
+      preferredVoices: [
+        'microsoft roger',
+        'microsoft christopher',
+        'microsoft george',
+        'microsoft davis',
+      ],
+      naturalPitch: 0.54,
+      localPitch: 0.68,
+      rate: 0.78,
+    );
+  }
+  if (key.contains('hachi')) {
+    return const _VoiceProfile(
+      preferredVoices: [
+        'microsoft eric',
+        'microsoft guy',
+        'google us english',
+      ],
+      naturalPitch: 0.98,
+      localPitch: 0.98,
+      rate: 0.94,
+    );
+  }
+
+  return switch (voiceStyle) {
+    'muscular' => const _VoiceProfile(
+        preferredVoices: [
+          'microsoft brian',
+          'microsoft davis',
+          'microsoft guy',
+          'microsoft christopher',
+        ],
+        naturalPitch: 0.62,
+        localPitch: 0.70,
+        rate: 0.88,
+      ),
+    'playful' => const _VoiceProfile(
+        preferredVoices: [
+          'microsoft jenny',
+          'google us english',
+          'microsoft aria',
+          'samantha',
+        ],
+        naturalPitch: 1.24,
+        localPitch: 1.18,
+        rate: 1.00,
+        preferFemale: true,
+      ),
+    _ => const _VoiceProfile(
+        preferredVoices: [
+          'microsoft george',
+          'google uk english male',
+          'microsoft roger',
+          'daniel',
+        ],
+        naturalPitch: 0.85,
+        localPitch: 0.88,
+        rate: 0.90,
+      ),
+  };
+}
+
+JSObject? _pickWizardVoice(
+  JSObject synth, {
+  required _VoiceProfile profile,
+}) {
   try {
     final rawVoices = synth.callMethod<JSArray<JSObject>>('getVoices'.toJS);
     final voices = rawVoices.toDart;
     if (voices.isEmpty) return null;
-
-    // Distinct voice lists per character archetype
-    const wizardMaleNames = [
-      'microsoft roger',
-      'microsoft george',
-      'google uk english male',
-      'daniel',
-      'arthur',
-      'oliver',
-      'microsoft andrew',
-      'microsoft brian',
-      'microsoft christopher',
-      'microsoft guy',
-    ];
-
-    const muscularMaleNames = [
-      'microsoft brian',
-      'microsoft davis',
-      'microsoft guy',
-      'microsoft christopher',
-      'microsoft tony',
-      'microsoft steffan',
-      'microsoft andrew',
-      'microsoft eric',
-      'microsoft mark',
-      'microsoft david',
-      'google uk english male',
-    ];
-
-    const playfulNames = [
-      'google us english',
-      'microsoft jenny',
-      'microsoft aria',
-      'samantha',
-      'karen',
-      'microsoft ryan',
-    ];
 
     const legacyRoboticVoices = [
       'microsoft david',
@@ -131,14 +364,7 @@ JSObject? _pickWizardVoice(JSObject synth, {String voiceStyle = 'wizard'}) {
       }
     }
 
-    final preferredList = switch (voiceStyle) {
-      'muscular' => muscularMaleNames,
-      'playful' => playfulNames,
-      _ => wizardMaleNames,
-    };
-
-    // 1. Prefer natural/cloud voices matching the requested character style
-    for (final target in preferredList) {
+    for (final target in profile.preferredVoices) {
       for (final entry in englishVoices) {
         if (entry.isNaturalOrCloud && entry.name.contains(target)) {
           return entry.voice;
@@ -146,42 +372,34 @@ JSObject? _pickWizardVoice(JSObject synth, {String voiceStyle = 'wizard'}) {
       }
     }
 
-    // 2. Any natural/cloud English voice matching style
     for (final entry in englishVoices) {
-      if (voiceStyle == 'playful') {
-        if (entry.isNaturalOrCloud) return entry.voice;
-      } else if (entry.isNaturalOrCloud &&
+      if (profile.preferFemale) {
+        if (entry.isNaturalOrCloud && isLikelyFemale(entry.name)) {
+          return entry.voice;
+        }
+      } else {
+        if (entry.isNaturalOrCloud &&
+            !isLikelyFemale(entry.name) &&
+            !isRoboticLegacy(entry.name)) {
+          return entry.voice;
+        }
+      }
+    }
+
+    for (final target in profile.preferredVoices) {
+      for (final entry in englishVoices) {
+        if (entry.name.contains(target)) return entry.voice;
+      }
+    }
+
+    for (final entry in englishVoices) {
+      if (profile.preferFemale && isLikelyFemale(entry.name)) {
+        return entry.voice;
+      }
+      if (!profile.preferFemale &&
           !isLikelyFemale(entry.name) &&
           !isRoboticLegacy(entry.name)) {
         return entry.voice;
-      }
-    }
-
-    // 3. Any local voice matching the requested character style
-    for (final target in preferredList) {
-      for (final entry in englishVoices) {
-        if (entry.name.contains(target)) return entry.voice;
-      }
-    }
-
-    // 4. Any English voice explicitly labeled male
-    for (final entry in englishVoices) {
-      if (entry.name.contains('male') && !entry.name.contains('female')) {
-        return entry.voice;
-      }
-    }
-
-    // 5. Any non-female, non-robotic English voice
-    for (final entry in englishVoices) {
-      if (!isLikelyFemale(entry.name) && !isRoboticLegacy(entry.name)) {
-        return entry.voice;
-      }
-    }
-
-    // 6. Last resort: legacy voices
-    for (final target in legacyRoboticVoices) {
-      for (final entry in englishVoices) {
-        if (entry.name.contains(target)) return entry.voice;
       }
     }
 
@@ -192,12 +410,234 @@ JSObject? _pickWizardVoice(JSObject synth, {String voiceStyle = 'wizard'}) {
   }
 }
 
+class _ExpressiveChunk {
+  final String text;
+  final int startOffset;
+  final double pitchDelta;
+  final double rateDelta;
+
+  const _ExpressiveChunk({
+    required this.text,
+    required this.startOffset,
+    required this.pitchDelta,
+    required this.rateDelta,
+  });
+}
+
+List<_ExpressiveChunk> _splitExpressiveChunks(String text) {
+  final matches = RegExp(r'[^.!?;—]+(?:[.!?;—]+|\.{3})?').allMatches(text);
+  final raw = <({String slice, int start})>[];
+
+  for (final m in matches) {
+    final full = m.group(0) ?? '';
+    final leadingWs = full.length - full.trimLeft().length;
+    final trimmed = full.trim();
+    if (trimmed.isEmpty) continue;
+    raw.add((slice: trimmed, start: m.start + leadingWs));
+  }
+
+  if (raw.isEmpty) {
+    return [
+      _ExpressiveChunk(
+        text: text,
+        startOffset: 0,
+        pitchDelta: 0.0,
+        rateDelta: 0.0,
+      ),
+    ];
+  }
+
+  const somberWords = [
+    'umbra',
+    'shatter',
+    'dark',
+    'shadow',
+    'curse',
+    'frozen',
+    'freeze',
+    'defeat',
+    'seal',
+    'gloom',
+    'storm',
+    'trap',
+    'sorry',
+    'lost',
+  ];
+  const upliftedWords = [
+    'hero',
+    'welcome',
+    'victory',
+    'shine',
+    'unite',
+    'restored',
+    'awaken',
+    'together',
+    'legendary',
+    'bravo',
+    'thank',
+    'proud',
+    'bright',
+    'harmony',
+  ];
+
+  final chunks = <_ExpressiveChunk>[];
+  for (int i = 0; i < raw.length; i++) {
+    final slice = raw[i].slice;
+    final lower = slice.toLowerCase();
+    double pDelta = (i.isEven ? 0.02 : -0.02);
+    double rDelta = 0.0;
+
+    if (slice.endsWith('!')) {
+      pDelta += 0.11;
+      rDelta += 0.05;
+    } else if (slice.endsWith('?')) {
+      pDelta += 0.10;
+      rDelta -= 0.03;
+    } else if (slice.endsWith('—') || slice.contains('...')) {
+      pDelta -= 0.05;
+      rDelta -= 0.07;
+    }
+
+    if (somberWords.any(lower.contains)) {
+      pDelta -= 0.08;
+      rDelta -= 0.07;
+    } else if (upliftedWords.any(lower.contains)) {
+      pDelta += 0.07;
+      rDelta += 0.04;
+    }
+
+    chunks.add(
+      _ExpressiveChunk(
+        text: slice,
+        startOffset: raw[i].start,
+        pitchDelta: pDelta,
+        rateDelta: rDelta,
+      ),
+    );
+  }
+  return chunks;
+}
+
 void playWizardBlipImpl({
   required double volume,
   required int wordIndex,
 }) {}
 
-void _enqueueSpeech(
+void _stopActiveAudio() {
+  _audioBoundaryTimer?.cancel();
+  _audioBoundaryTimer = null;
+  final audio = _activeAudio;
+  _activeAudio = null;
+  if (audio != null) {
+    try {
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      audio.currentTime = 0;
+    } catch (_) {}
+  }
+}
+
+Future<bool> _tryPlayElevenLabs(
+  String text, {
+  required int generation,
+  required double volume,
+  required String voiceStyle,
+  required String speaker,
+  WordBoundaryCallback? onBoundary,
+  void Function()? onComplete,
+}) async {
+  if (_elevenLabsDisabledForSession || _ttsEndpoint.isEmpty) return false;
+  try {
+    final cacheKey = '$speaker|$voiceStyle|$text';
+    String? objectUrl = _elevenLabsUrlCache[cacheKey];
+
+    if (objectUrl == null) {
+      final options = {
+        'method': 'POST',
+        'headers': {'Content-Type': 'application/json'},
+        'body': jsonEncode({
+          'text': text,
+          'speaker': speaker,
+          'voiceStyle': voiceStyle,
+        }),
+      }.jsify();
+
+      final response = await _jsFetch(_ttsEndpoint.toJS, options).toDart;
+      if (generation != _speechGeneration) return true;
+
+      final ok = response.getProperty<JSBoolean?>('ok'.toJS)?.toDart ?? false;
+      final status = response.getProperty<JSNumber?>('status'.toJS)?.toDartInt ?? 0;
+      if (!ok) {
+        if (status == 404 || status == 405 || status == 503) {
+          _elevenLabsDisabledForSession = true;
+        }
+        return false;
+      }
+
+      final contentType = (response
+                  .getProperty<JSObject?>('headers'.toJS)
+                  ?.callMethod<JSString?>('get'.toJS, 'content-type'.toJS)
+                  ?.toDart ??
+              '')
+          .toLowerCase();
+      if (!contentType.contains('audio')) {
+        _elevenLabsDisabledForSession = true;
+        return false;
+      }
+
+      final blob = await response.callMethod<JSPromise<JSObject>>('blob'.toJS).toDart;
+      if (generation != _speechGeneration) return true;
+
+      objectUrl = _createObjectUrl(blob).toDart;
+      _elevenLabsUrlCache[cacheKey] = objectUrl;
+    }
+
+    _stopActiveAudio();
+    final audio = _HTMLAudioElement(objectUrl.toJS);
+    audio.volume = volume.clamp(0.0, 1.0);
+    _activeAudio = audio;
+
+    if (onBoundary != null) {
+      onBoundary(0);
+      _audioBoundaryTimer =
+          Timer.periodic(const Duration(milliseconds: 60), (timer) {
+        if (generation != _speechGeneration || _activeAudio != audio) {
+          timer.cancel();
+          return;
+        }
+        final dur = audio.duration;
+        if (!dur.isNaN && dur > 0) {
+          final ratio = (audio.currentTime / dur).clamp(0.0, 1.0);
+          final idx = (ratio * text.length).floor().clamp(0, text.length);
+          onBoundary(idx);
+        }
+      });
+    }
+
+    audio.onended = (() {
+      if (generation == _speechGeneration) {
+        _stopActiveAudio();
+        onComplete?.call();
+      }
+    }).toJS;
+
+    audio.onerror = (() {
+      if (generation == _speechGeneration) {
+        _stopActiveAudio();
+        onComplete?.call();
+      }
+    }).toJS;
+
+    await audio.play().toDart;
+    return true;
+  } catch (_) {
+    _stopActiveAudio();
+    return false;
+  }
+}
+
+void _enqueueBrowserSpeech(
   JSObject synth,
   String text, {
   required int generation,
@@ -205,12 +645,14 @@ void _enqueueSpeech(
   double? pitchOverride,
   double? rateOverride,
   String voiceStyle = 'wizard',
+  String speaker = 'Elder Barnaby',
   WordBoundaryCallback? onBoundary,
   void Function()? onComplete,
 }) {
   if (generation != _speechGeneration) return;
 
-  final voice = _pickWizardVoice(synth, voiceStyle: voiceStyle);
+  final profile = _profileFor(speaker: speaker, voiceStyle: voiceStyle);
+  final voice = _pickWizardVoice(synth, profile: profile);
   final voiceLang = voice?.getProperty<JSString?>('lang'.toJS)?.toDart;
   final voiceName =
       (voice?.getProperty<JSString?>('name'.toJS)?.toDart ?? '').toLowerCase();
@@ -222,77 +664,79 @@ void _enqueueSpeech(
       voiceName.contains('online') ||
       voiceName.contains('google');
 
-  // Natural/cloud voices handle deeper pitch cleanly; local SAPI voices sound
-  // metallic/AI if pitch-shifted too far down.
-  final double defaultPitch;
-  final double defaultRate;
-  if (voiceStyle == 'muscular') {
-    defaultPitch = isNaturalOrCloud ? 0.55 : 0.68;
-    defaultRate = 0.88;
-  } else if (voiceStyle == 'playful') {
-    defaultPitch = 1.15;
-    defaultRate = 0.96;
-  } else {
-    defaultPitch = isNaturalOrCloud ? 0.84 : 0.90;
-    defaultRate = isNaturalOrCloud ? 0.84 : 0.86;
-  }
-  final targetPitch = (pitchOverride ?? defaultPitch).clamp(0.45, 1.5);
-  final targetRate = (rateOverride ?? defaultRate).clamp(0.65, 1.3);
+  final basePitch =
+      pitchOverride ??
+      (isNaturalOrCloud ? profile.naturalPitch : profile.localPitch);
+  final baseRate = rateOverride ?? profile.rate;
 
-  final utterance = _SpeechSynthesisUtterance(text);
-  utterance.lang =
-      (voiceLang != null && voiceLang.isNotEmpty) ? voiceLang : 'en-US';
-  utterance.pitch = targetPitch;
-  utterance.rate = targetRate;
-  utterance.volume = volume.clamp(0.0, 1.0);
-
-  if (voice != null) {
-    utterance.voice = voice;
-  }
-
-  if (onBoundary != null) {
-    utterance.onboundary = ((JSObject event) {
-      if (generation != _speechGeneration) return;
-      final idx = event.getProperty<JSNumber?>('charIndex'.toJS)?.toDartInt;
-      if (idx != null) {
-        onBoundary(idx);
-      }
-    }).toJS;
-  }
-
-  if (onComplete != null) {
-    utterance.onend = (() {
-      if (generation == _speechGeneration) {
-        onComplete();
-      }
-    }).toJS;
-    utterance.onerror = (() {
-      if (generation == _speechGeneration) {
-        onComplete();
-      }
-    }).toJS;
-  }
+  final chunks = _splitExpressiveChunks(text);
 
   try {
     synth.callMethod<JSAny?>('resume'.toJS);
   } catch (_) {}
-  synth.callMethod<JSAny?>('speak'.toJS, utterance);
+
+  for (int i = 0; i < chunks.length; i++) {
+    final chunk = chunks[i];
+    final isLast = i == chunks.length - 1;
+
+    final minPitch = isNaturalOrCloud ? 0.45 : 0.65;
+    final maxPitch = isNaturalOrCloud ? 1.50 : 1.36;
+    final chunkPitch = (basePitch + chunk.pitchDelta).clamp(minPitch, maxPitch);
+    final chunkRate = (baseRate + chunk.rateDelta).clamp(0.66, 1.28);
+
+    final utterance = _SpeechSynthesisUtterance(chunk.text);
+    utterance.lang =
+        (voiceLang != null && voiceLang.isNotEmpty) ? voiceLang : 'en-US';
+    utterance.pitch = chunkPitch;
+    utterance.rate = chunkRate;
+    utterance.volume = volume.clamp(0.0, 1.0);
+
+    if (voice != null) {
+      utterance.voice = voice;
+    }
+
+    if (onBoundary != null) {
+      utterance.onboundary = ((JSObject event) {
+        if (generation != _speechGeneration) return;
+        final idx = event.getProperty<JSNumber?>('charIndex'.toJS)?.toDartInt;
+        if (idx != null) {
+          onBoundary(chunk.startOffset + idx);
+        }
+      }).toJS;
+    }
+
+    if (isLast && onComplete != null) {
+      utterance.onend = (() {
+        if (generation == _speechGeneration) {
+          onComplete();
+        }
+      }).toJS;
+      utterance.onerror = (() {
+        if (generation == _speechGeneration) {
+          onComplete();
+        }
+      }).toJS;
+    }
+
+    synth.callMethod<JSAny?>('speak'.toJS, utterance);
+  }
 }
 
-void speakWizardTextImpl(
+void _speakWithBrowserFallback(
   String text, {
+  required int generation,
   required double volume,
   double? pitch,
   double? rate,
-  String voiceStyle = 'wizard',
+  required String voiceStyle,
+  required String speaker,
   WordBoundaryCallback? onBoundary,
   void Function()? onComplete,
 }) {
   final synth = _speechSynthesis;
   if (synth == null) return;
   try {
-    _speechGeneration++;
-    final generation = _speechGeneration;
+    if (generation != _speechGeneration) return;
     synth.setProperty('onvoiceschanged'.toJS, null);
 
     final isSpeakingOrPending =
@@ -309,7 +753,7 @@ void speakWizardTextImpl(
             if (dispatched || generation != _speechGeneration) return;
             dispatched = true;
             synth.setProperty('onvoiceschanged'.toJS, null);
-            _enqueueSpeech(
+            _enqueueBrowserSpeech(
               synth,
               text,
               generation: generation,
@@ -317,6 +761,7 @@ void speakWizardTextImpl(
               pitchOverride: pitch,
               rateOverride: rate,
               voiceStyle: voiceStyle,
+              speaker: speaker,
               onBoundary: onBoundary,
               onComplete: onComplete,
             );
@@ -327,7 +772,7 @@ void speakWizardTextImpl(
           return;
         }
 
-        _enqueueSpeech(
+        _enqueueBrowserSpeech(
           synth,
           text,
           generation: generation,
@@ -335,6 +780,7 @@ void speakWizardTextImpl(
           pitchOverride: pitch,
           rateOverride: rate,
           voiceStyle: voiceStyle,
+          speaker: speaker,
           onBoundary: onBoundary,
           onComplete: onComplete,
         );
@@ -342,23 +788,60 @@ void speakWizardTextImpl(
     }
 
     if (isSpeakingOrPending) {
-      // Chrome often silently drops speak() if called synchronously right
-      // after cancel(). Only cancel+defer when speech is actually active.
       synth.callMethod<JSAny?>('cancel'.toJS);
       Timer(const Duration(milliseconds: 50), dispatchSpeech);
     } else {
-      // Call synchronously inside the user click handler so browser autoplay
-      // policy allows immediate playback on START.
       dispatchSpeech();
     }
   } catch (_) {}
 }
 
+void speakWizardTextImpl(
+  String text, {
+  required double volume,
+  double? pitch,
+  double? rate,
+  String voiceStyle = 'wizard',
+  String speaker = 'Elder Barnaby',
+  WordBoundaryCallback? onBoundary,
+  void Function()? onComplete,
+}) {
+  _speechGeneration++;
+  final generation = _speechGeneration;
+  _stopActiveAudio();
+
+  unawaited(() async {
+    final played = await _tryPlayElevenLabs(
+      text,
+      generation: generation,
+      volume: volume,
+      voiceStyle: voiceStyle,
+      speaker: speaker,
+      onBoundary: onBoundary,
+      onComplete: onComplete,
+    );
+    if (!played && generation == _speechGeneration) {
+      _speakWithBrowserFallback(
+        text,
+        generation: generation,
+        volume: volume,
+        pitch: pitch,
+        rate: rate,
+        voiceStyle: voiceStyle,
+        speaker: speaker,
+        onBoundary: onBoundary,
+        onComplete: onComplete,
+      );
+    }
+  }());
+}
+
 void stopWizardSpeechImpl() {
+  _speechGeneration++;
+  _stopActiveAudio();
   final synth = _speechSynthesis;
   if (synth == null) return;
   try {
-    _speechGeneration++;
     synth.setProperty('onvoiceschanged'.toJS, null);
     synth.callMethod<JSAny?>('cancel'.toJS);
   } catch (_) {}

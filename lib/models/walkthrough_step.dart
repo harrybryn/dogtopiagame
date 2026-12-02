@@ -218,7 +218,7 @@ class WalkthroughStep {
           'Tap ISLANDS here to open the World Map, unlock new themed islands, and expand your Dogtopia!',
       requiredRoute: 'world',
       targetKeyId: WalkthroughTargets.hudIslands,
-      arrowDirection: WalkthroughArrowDirection.down,
+      arrowDirection: WalkthroughArrowDirection.right,
       ctaLabel: 'NEXT',
     ),
     WalkthroughStep(

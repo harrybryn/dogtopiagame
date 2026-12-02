@@ -131,12 +131,163 @@ class _SocialDialogState extends State<SocialDialog> {
     }
   }
 
-  void _redirectToSettingsIfSignedOut() {
-    if (widget.onOpenSettings != null) {
-      Navigator.of(context).pop();
-      widget.onOpenSettings!();
+  Future<void> _showConnectAccountModal() async {
+    final goSettings = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 380),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
+          decoration: BoxDecoration(
+            color: const Color(0xFF260D02),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: const Color(0xFFFBBF24), width: 2.5),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0xCC000000),
+                blurRadius: 24,
+                offset: Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'CONNECT ACCOUNT FIRST',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Color(0xFFFEF08A),
+                  fontFamily: 'Lilita One',
+                  fontSize: 20,
+                  letterSpacing: 0.6,
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Connect your Google account in Settings before adding friends or sending friend requests.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontFamily: 'Fredoka',
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                  height: 1.35,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0x3378350F),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: const Color(0x66FBBF24),
+                    width: 1.2,
+                  ),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.info_outline_rounded,
+                        color: Color(0xFFFBBF24), size: 18),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'You can still search players and visit islands as a guest!',
+                        style: TextStyle(
+                          color: Color(0xFFFDE68A),
+                          fontFamily: 'Fredoka',
+                          fontSize: 12,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(false),
+                    child: const Text(
+                      'CANCEL',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontFamily: 'Lilita One',
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  HoverScale(
+                    scale: 1.05,
+                    onTap: () {
+                      SoundManager.instance.playClick();
+                      Navigator.of(ctx).pop(true);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 11,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF10B981),
+                        borderRadius: BorderRadius.circular(30),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x66000000),
+                            blurRadius: 8,
+                            offset: Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: const Text(
+                        'GO TO SETTINGS',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontFamily: 'Lilita One',
+                          fontSize: 14,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (goSettings == true && mounted) {
+      if (widget.onOpenSettings != null) {
+        Navigator.of(context).pop();
+        widget.onOpenSettings!();
+      } else {
+        _showToast('Open Settings to connect your Google account!',
+            isError: true);
+      }
+    }
+  }
+
+  Future<void> _visitNonFriendPlayer(PlayerSearchPreview player) async {
+    if (_isBusy) return;
+    SoundManager.instance.playClick();
+    setState(() => _isBusy = true);
+    final friend =
+        await SocialService.instance.fetchPlayerIslandForVisit(player);
+    if (!mounted) return;
+    setState(() => _isBusy = false);
+    if (widget.onVisitFriend != null) {
+      widget.onVisitFriend!(friend);
     } else {
-      _showToast('Connect with Google in Settings first!', isError: true);
+      widget.onVisit?.call();
     }
   }
 
@@ -144,7 +295,7 @@ class _SocialDialogState extends State<SocialDialog> {
     if (_isBusy) return;
     SoundManager.instance.playClick();
     if (!SocialService.instance.isAvailable) {
-      _redirectToSettingsIfSignedOut();
+      await _showConnectAccountModal();
       return;
     }
     setState(() => _isBusy = true);
@@ -196,7 +347,7 @@ class _SocialDialogState extends State<SocialDialog> {
     if (_isBusy) return;
     SoundManager.instance.playClick();
     if (!SocialService.instance.isAvailable) {
-      _redirectToSettingsIfSignedOut();
+      await _showConnectAccountModal();
       return;
     }
     setState(() => _isBusy = true);
@@ -933,80 +1084,116 @@ class _SocialDialogState extends State<SocialDialog> {
               ),
               if (existingFriend != null)
                 _buildVisitButton(existingFriend.friend)
-              else if (incomingReq != null)
-                HoverScale(
-                  scale: 1.05,
-                  onTap: _isBusy ? null : () => _handleAccept(incomingReq),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF22C55E), Color(0xFF15803D)],
+              else ...[
+                if (widget.onVisitFriend != null || widget.onVisit != null) ...[
+                  HoverScale(
+                    scale: 1.06,
+                    onTap: _isBusy ? null : () => _visitNonFriendPlayer(player),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 7),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF0EA5E9), Color(0xFF0284C7)],
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFE0F2FE)),
                       ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.flight_takeoff_rounded,
+                              size: 13, color: Colors.white),
+                          SizedBox(width: 4),
+                          Text(
+                            'VISIT',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontFamily: 'Lilita One',
+                              fontSize: 10.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                if (incomingReq != null)
+                  HoverScale(
+                    scale: 1.05,
+                    onTap: _isBusy ? null : () => _handleAccept(incomingReq),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF22C55E), Color(0xFF15803D)],
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFBBF7D0)),
+                      ),
+                      child: const Text(
+                        'ACCEPT',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontFamily: 'Lilita One',
+                          fontSize: 10.5,
+                        ),
+                      ),
+                    ),
+                  )
+                else if (isOutgoing)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE5E7EB),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFBBF7D0)),
+                      border: Border.all(color: const Color(0xFF9CA3AF)),
                     ),
                     child: const Text(
-                      'ACCEPT',
+                      'PENDING',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: Color(0xFF4B5563),
                         fontFamily: 'Lilita One',
                         fontSize: 10.5,
                       ),
                     ),
-                  ),
-                )
-              else if (isOutgoing)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE5E7EB),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFF9CA3AF)),
-                  ),
-                  child: const Text(
-                    'PENDING',
-                    style: TextStyle(
-                      color: Color(0xFF4B5563),
-                      fontFamily: 'Lilita One',
-                      fontSize: 10.5,
-                    ),
-                  ),
-                )
-              else
-                HoverScale(
-                  scale: 1.05,
-                  onTap: _isBusy ? null : () => _handleSendRequest(player),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 7),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF34D399), Color(0xFF059669)],
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFFEF3C7)),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.person_add_alt_1_rounded,
-                            size: 13, color: Colors.white),
-                        SizedBox(width: 4),
-                        Text(
-                          'ADD FRIEND',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontFamily: 'Lilita One',
-                            fontSize: 10.5,
-                          ),
+                  )
+                else
+                  HoverScale(
+                    scale: 1.05,
+                    onTap: _isBusy ? null : () => _handleSendRequest(player),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 7),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF34D399), Color(0xFF059669)],
                         ),
-                      ],
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFFEF3C7)),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.person_add_alt_1_rounded,
+                              size: 13, color: Colors.white),
+                          SizedBox(width: 4),
+                          Text(
+                            'ADD FRIEND',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontFamily: 'Lilita One',
+                              fontSize: 10.5,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
+              ],
             ],
           ),
         );

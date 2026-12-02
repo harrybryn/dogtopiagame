@@ -132,6 +132,7 @@ class _WalkthroughOverlayState extends State<WalkthroughOverlay>
 
     WizardVoiceService.instance.speak(
       text,
+      speaker: 'Elder Barnaby',
       onBoundary: (charIdx) {
         if (!mounted) return;
         _sawSpeechBoundary = true;

@@ -153,6 +153,179 @@ class _SettingsDialogState extends State<SettingsDialog> {
     }
   }
 
+  Future<void> _confirmSwitchFromUnlinkedGuest() async {
+    SoundManager.instance.playClick();
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 400),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
+          decoration: BoxDecoration(
+            color: const Color(0xFF260D02),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: const Color(0xFFFBBF24), width: 2.5),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0xCC000000),
+                blurRadius: 24,
+                offset: Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.warning_amber_rounded,
+                      color: Color(0xFFFCA5A5), size: 24),
+                  SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'UNLINKED ACCOUNT WARNING',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Color(0xFFFEF08A),
+                        fontFamily: 'Lilita One',
+                        fontSize: 19,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Are you sure you want to switch accounts? Your current guest progress is not connected yet and will be permanently deleted if you continue.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontFamily: 'Fredoka',
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                  height: 1.35,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0x3378350F),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: const Color(0x66FBBF24),
+                    width: 1.2,
+                  ),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.cloud_upload_rounded,
+                        color: Color(0xFFFBBF24), size: 18),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Connect your current island now to keep a cloud backup before switching!',
+                        style: TextStyle(
+                          color: Color(0xFFFDE68A),
+                          fontFamily: 'Fredoka',
+                          fontSize: 12,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop('cancel'),
+                    child: const Text(
+                      'CANCEL',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontFamily: 'Lilita One',
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ),
+                  HoverScale(
+                    scale: 1.04,
+                    onTap: () {
+                      SoundManager.instance.playClick();
+                      Navigator.of(ctx).pop('switch');
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFB91C1C),
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                      child: const Text(
+                        'SWITCH ANYWAY',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontFamily: 'Lilita One',
+                          fontSize: 13,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ),
+                  ),
+                  HoverScale(
+                    scale: 1.05,
+                    onTap: () {
+                      SoundManager.instance.playClick();
+                      Navigator.of(ctx).pop('connect');
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF10B981),
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                      child: const Text(
+                        'CONNECT NOW',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontFamily: 'Lilita One',
+                          fontSize: 13,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (choice == 'connect') {
+      await _handleGoogleConnect();
+    } else if (choice == 'switch') {
+      await _handleGoogleLoginExisting();
+    }
+  }
+
   Future<void> _showSwitchAccountDialog() async {
     SoundManager.instance.playClick();
     final currentEmail =
@@ -1053,7 +1226,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   const SizedBox(height: 8),
                   HoverScale(
                     scale: 1.02,
-                    onTap: _isCloudBusy ? null : _handleGoogleLoginExisting,
+                    onTap: _isCloudBusy
+                        ? null
+                        : _confirmSwitchFromUnlinkedGuest,
                     child: Container(
                       padding: EdgeInsets.symmetric(
                         horizontal: compact ? 8 : 12,

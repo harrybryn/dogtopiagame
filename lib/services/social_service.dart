@@ -516,6 +516,73 @@ class SocialService {
     }
   }
 
+  /// Fetches a player's island for visiting, even if not friends yet or
+  /// browsing as a guest without a connected account.
+  Future<MockFriend> fetchPlayerIslandForVisit(
+    PlayerSearchPreview preview,
+  ) async {
+    final fallbackSave = <String, dynamic>{
+      if (preview.avatarUrl != null && preview.avatarUrl!.isNotEmpty)
+        'avatarUrl': preview.avatarUrl,
+    };
+    if (!CloudSaveService.instance.isAvailable) {
+      return MockFriend.fromCloudSave(
+        userId: preview.userId,
+        username: preview.username,
+        level: preview.level,
+        saveData: fallbackSave,
+        updatedAt: preview.updatedAt,
+      );
+    }
+
+    try {
+      final row = await _client
+          .from(_savesTable)
+          .select('user_id, username, level, save_data, updated_at')
+          .eq('user_id', preview.userId)
+          .maybeSingle();
+
+      if (row == null) {
+        return MockFriend.fromCloudSave(
+          userId: preview.userId,
+          username: preview.username,
+          level: preview.level,
+          saveData: fallbackSave,
+          updatedAt: preview.updatedAt,
+        );
+      }
+
+      final saveData = row['save_data'] is Map
+          ? Map<String, dynamic>.from(row['save_data'] as Map)
+          : Map<String, dynamic>.from(fallbackSave);
+      if ((saveData['avatarUrl'] as String?)?.isEmpty ?? true) {
+        if (preview.avatarUrl != null && preview.avatarUrl!.isNotEmpty) {
+          saveData['avatarUrl'] = preview.avatarUrl;
+        }
+      }
+      final updatedAt = row['updated_at'] is String
+          ? DateTime.tryParse(row['updated_at'] as String)
+          : preview.updatedAt;
+
+      return MockFriend.fromCloudSave(
+        userId: preview.userId,
+        username: (row['username'] as String?) ?? preview.username,
+        level: (row['level'] as num?)?.toInt() ?? preview.level,
+        saveData: saveData,
+        updatedAt: updatedAt,
+      );
+    } catch (e) {
+      debugPrint('SocialService.fetchPlayerIslandForVisit error: $e');
+      return MockFriend.fromCloudSave(
+        userId: preview.userId,
+        username: preview.username,
+        level: preview.level,
+        saveData: fallbackSave,
+        updatedAt: preview.updatedAt,
+      );
+    }
+  }
+
   /// Sends a friend request to [targetUserId] from a search preview.
   /// Returns null on success, or a user-facing error message.
   Future<String?> sendFriendRequestToUser(

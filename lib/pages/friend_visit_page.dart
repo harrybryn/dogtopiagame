@@ -1223,39 +1223,68 @@ class _FriendVisitPageState extends State<FriendVisitPage> {
   }
 
   Widget _buildKibblePill(bool compact) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 9 : 13,
-        vertical: compact ? 6 : 8,
-      ),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xEE3B1404), Color(0xEE1E0A02)],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFFBBF24), width: 2),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x66000000),
-            blurRadius: 8,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+    final pillW = compact ? 132.0 : 156.0;
+    final pillH = compact ? 38.0 : 44.0;
+    final iconSize = (pillH * 0.52).clamp(16.0, 24.0);
+    final fontSize = (pillH * 0.34).clamp(12.0, 15.0);
+
+    return SizedBox(
+      width: pillW,
+      height: pillH,
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          Image.asset('assets/ui/dogfood.png',
-              width: compact ? 18 : 22, height: compact ? 18 : 22),
-          SizedBox(width: compact ? 5 : 7),
-          Text(
-            _fmt(widget.game.kibble),
-            style: TextStyle(
-              color: const Color(0xFFFEF08A),
-              fontFamily: 'Lilita One',
-              fontSize: compact ? 13 : 16,
+          Positioned.fill(
+            child: Image.asset(
+              'assets/ui/ResourcesPlaceHolder.webp',
+              fit: BoxFit.fill,
+              filterQuality: FilterQuality.high,
+            ),
+          ),
+          Positioned(
+            left: pillW * 0.18 - iconSize / 2,
+            top: (pillH - iconSize) / 2,
+            width: iconSize,
+            height: iconSize,
+            child: Image.asset(
+              'assets/ui/dogfood.png',
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+            ),
+          ),
+          Positioned(
+            left: pillW * 0.28,
+            right: pillW * 0.22,
+            top: 0,
+            bottom: 0,
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  _fmt(widget.game.kibble),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: fontSize,
+                    fontFamily: 'Lilita One',
+                    letterSpacing: 0.4,
+                    shadows: const [
+                      Shadow(
+                        color: Color(0xFF3B1404),
+                        offset: Offset(0, 1.5),
+                        blurRadius: 1,
+                      ),
+                      Shadow(
+                        color: Colors.black,
+                        offset: Offset(0, 2),
+                        blurRadius: 3,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ],

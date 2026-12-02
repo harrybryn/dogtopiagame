@@ -6,6 +6,7 @@ void speakWizardTextImpl(
   double? pitch,
   double? rate,
   String voiceStyle = 'wizard',
+  String speaker = 'Elder Barnaby',
   WordBoundaryCallback? onBoundary,
   void Function()? onComplete,
 }) {}

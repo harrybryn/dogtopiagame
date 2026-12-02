@@ -24,6 +24,7 @@ class WizardVoiceService {
     double? pitch,
     double? rate,
     String voiceStyle = 'wizard',
+    String speaker = 'Elder Barnaby',
     void Function(int charIndex)? onBoundary,
     void Function()? onComplete,
   }) {
@@ -34,6 +35,7 @@ class WizardVoiceService {
       pitch: pitch,
       rate: rate,
       voiceStyle: voiceStyle,
+      speaker: speaker,
       onBoundary: onBoundary,
       onComplete: onComplete,
     );

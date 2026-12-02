@@ -120,7 +120,7 @@ class StoryObjective {
       case StoryObjectiveType.careCount:
         return 'Tap a habitat → Care → Pet, Bath, or Play';
       case StoryObjectiveType.unlockIsland:
-        return 'Tap ISLANDS (bottom-left) to unlock';
+        return 'Tap ISLANDS above Shop to unlock';
       case StoryObjectiveType.placeBuilding:
         return 'Tap BUILD (bottom-right) to place it';
       case StoryObjectiveType.adoptBreed:

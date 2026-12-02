@@ -133,6 +133,7 @@ class _StoryCutsceneOverlayState extends State<StoryCutsceneOverlay>
         pitch: _currentLine.voicePitch,
         rate: _currentLine.voiceRate,
         voiceStyle: _currentLine.voiceStyle,
+        speaker: _currentLine.speaker,
         onBoundary: (charIdx) {
           if (!mounted) return;
           _sawSpeechBoundary = true;
