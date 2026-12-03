@@ -26,12 +26,17 @@ Offset gridToIso(int c, int r) {
   return Offset(x, y);
 }
 
-({int c, int r}) isoToGrid(double x, double y) {
+({double c, double r}) isoToGridFloat(double x, double y) {
   final dx = x - originX;
   final dy = y - originY;
-  final c = ((dy / (tileH / 2) + dx / (tileW / 2)) / 2).round();
-  final r = ((dy / (tileH / 2) - dx / (tileW / 2)) / 2).round();
+  final c = (dy / (tileH / 2) + dx / (tileW / 2)) / 2;
+  final r = (dy / (tileH / 2) - dx / (tileW / 2)) / 2;
   return (c: c, r: r);
+}
+
+({int c, int r}) isoToGrid(double x, double y) {
+  final pos = isoToGridFloat(x, y);
+  return (c: pos.c.round(), r: pos.r.round());
 }
 
 bool isTileBuildable(int c, int r) {
@@ -158,6 +163,8 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
   int _now = DateTime.now().millisecondsSinceEpoch;
   int _ghostCol = 11;
   int _ghostRow = 9;
+  double? _dragOffsetC;
+  double? _dragOffsetR;
   final List<ObstacleModel> _vanishingObstacles = [];
 
   @override
@@ -266,6 +273,8 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
   }
 
   void _syncGhostPos() {
+    _dragOffsetC = null;
+    _dragOffsetR = null;
     if (widget.movingHabitatId != null) {
       final movingHab = widget.habitats.firstWhere(
         (h) => h.id == widget.movingHabitatId,
@@ -326,11 +335,48 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
   }
 
   void _snapGhostToOffset(Offset localPos, int w, int h) {
-    final gridPos = isoToGrid(localPos.dx, localPos.dy);
-    final targetC = gridPos.c - (w ~/ 2);
-    final targetR = gridPos.r - (h ~/ 2);
+    final gridPos = isoToGridFloat(localPos.dx, localPos.dy);
+    final targetC = (gridPos.c - (w - 1) / 2.0).round();
+    final targetR = (gridPos.r - (h - 1) / 2.0).round();
     final nextC = targetC.clamp(0, gridCols - w);
     final nextR = targetR.clamp(0, gridRows - h);
+    if (nextC != _ghostCol || nextR != _ghostRow) {
+      setState(() {
+        _ghostCol = nextC;
+        _ghostRow = nextR;
+      });
+    }
+  }
+
+  void _handleGhostPanStart(Offset localPos, int w, int h) {
+    final gridPos = isoToGridFloat(localPos.dx, localPos.dy);
+    final corners = getHabitatCorners(_ghostCol, _ghostRow, w, h);
+    final footprintW = corners.pRight.dx - corners.pLeft.dx;
+    final imgW = footprintW * 1.08;
+    final imgH = imgW * 0.666;
+    final imgRect = Rect.fromLTWH(
+      corners.center.dx - imgW / 2,
+      corners.pBottom.dy - imgH * 0.90,
+      imgW,
+      imgH,
+    ).inflate(16);
+
+    if (imgRect.contains(localPos)) {
+      _dragOffsetC = gridPos.c - _ghostCol;
+      _dragOffsetR = gridPos.r - _ghostRow;
+    } else {
+      _dragOffsetC = (w - 1) / 2.0;
+      _dragOffsetR = (h - 1) / 2.0;
+      _snapGhostToOffset(localPos, w, h);
+    }
+  }
+
+  void _handleGhostPanUpdate(Offset localPos, int w, int h) {
+    final gridPos = isoToGridFloat(localPos.dx, localPos.dy);
+    final offsetC = _dragOffsetC ?? (w - 1) / 2.0;
+    final offsetR = _dragOffsetR ?? (h - 1) / 2.0;
+    final nextC = (gridPos.c - offsetC).round().clamp(0, gridCols - w);
+    final nextR = (gridPos.r - offsetR).round().clamp(0, gridRows - h);
     if (nextC != _ghostCol || nextR != _ghostRow) {
       setState(() {
         _ghostCol = nextC;
@@ -510,12 +556,20 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
     if (isPlacing) {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapDown: (details) =>
+        onTapUp: (details) =>
             _snapGhostToOffset(details.localPosition, itemW, itemH),
         onPanStart: (details) =>
-            _snapGhostToOffset(details.localPosition, itemW, itemH),
+            _handleGhostPanStart(details.localPosition, itemW, itemH),
         onPanUpdate: (details) =>
-            _snapGhostToOffset(details.localPosition, itemW, itemH),
+            _handleGhostPanUpdate(details.localPosition, itemW, itemH),
+        onPanEnd: (_) {
+          _dragOffsetC = null;
+          _dragOffsetR = null;
+        },
+        onPanCancel: () {
+          _dragOffsetC = null;
+          _dragOffsetR = null;
+        },
         child: content,
       );
     }
@@ -1264,6 +1318,9 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {}, // Prevent tap from falling through to canvas drag
+            onPanStart: (_) {},
+            onPanUpdate: (_) {},
+            onPanEnd: (_) {},
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

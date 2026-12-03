@@ -93,6 +93,191 @@
       window.addEventListener('touchstart', unlockAudio, { passive: true });
       window.addEventListener('click', unlockAudio, { passive: true });
 
+      // 1b. Web Audio API engine for BGM & SFX (works reliably in PWAs / web apps
+      // where multiple <audio> elements get blocked by autoplay policies).
+      var AudioCtx = window.AudioContext || window.webkitAudioContext;
+      var audioCtx = null;
+      var bufferCache = {};
+      var pendingLoads = {};
+      var bgmSource = null;
+      var bgmGain = null;
+      var bgmActive = false;
+      var bgmStarting = false;
+      var bgmShouldPlay = false;
+      var bgmLastPath = 'sounds/bgm.ogg';
+      var bgmLastVolume = 0.5;
+      var bgmRequestSeq = 0;
+
+      function ensureCtx() {
+        if (!AudioCtx) return null;
+        if (!audioCtx) {
+          audioCtx = new AudioCtx();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(function () {});
+        }
+        return audioCtx;
+      }
+
+      function fetchAndDecode(assetPath) {
+        if (bufferCache[assetPath]) {
+          return Promise.resolve(bufferCache[assetPath]);
+        }
+        if (pendingLoads[assetPath]) {
+          return pendingLoads[assetPath];
+        }
+        var ctx = ensureCtx();
+        if (!ctx) return Promise.resolve(null);
+        var url1 = 'assets/assets/' + assetPath;
+        var url2 = 'assets/' + assetPath;
+        var p = fetch(url1)
+          .then(function (res) {
+            if (!res.ok) return fetch(url2);
+            return res;
+          })
+          .then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.arrayBuffer();
+          })
+          .then(function (arr) {
+            return ctx.decodeAudioData(arr);
+          })
+          .then(function (decoded) {
+            bufferCache[assetPath] = decoded;
+            delete pendingLoads[assetPath];
+            return decoded;
+          })
+          .catch(function () {
+            delete pendingLoads[assetPath];
+            return null;
+          });
+        pendingLoads[assetPath] = p;
+        return p;
+      }
+
+      function unlockWebAudio() {
+        var ctx = ensureCtx();
+        if (ctx && bgmShouldPlay && !bgmActive && !bgmStarting) {
+          startWebBgm(bgmLastPath, bgmLastVolume);
+        }
+      }
+
+      function startWebBgm(assetPath, volume) {
+        bgmLastPath = assetPath || bgmLastPath;
+        bgmLastVolume = typeof volume === 'number' ? volume : bgmLastVolume;
+        bgmShouldPlay = bgmLastVolume > 0.001;
+        if (!bgmShouldPlay || bgmActive || bgmStarting) return;
+        var ctx = ensureCtx();
+        if (!ctx) return;
+        var seq = ++bgmRequestSeq;
+        bgmStarting = true;
+        fetchAndDecode(bgmLastPath).then(function (buffer) {
+          bgmStarting = false;
+          if (!buffer || !bgmShouldPlay || seq !== bgmRequestSeq) return;
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(function () {});
+          }
+          try {
+            if (bgmSource) {
+              try { bgmSource.stop(); } catch (_) {}
+              bgmSource = null;
+            }
+            var src = ctx.createBufferSource();
+            src.buffer = buffer;
+            src.loop = true;
+            var gain = ctx.createGain();
+            gain.gain.value = Math.max(0, Math.min(1, bgmLastVolume));
+            src.connect(gain);
+            gain.connect(ctx.destination);
+            src.start(0);
+            bgmSource = src;
+            bgmGain = gain;
+            bgmActive = true;
+          } catch (_) {
+            bgmActive = false;
+          }
+        });
+      }
+
+      function stopWebBgm() {
+        bgmRequestSeq++;
+        bgmShouldPlay = false;
+        bgmActive = false;
+        bgmStarting = false;
+        if (bgmSource) {
+          try { bgmSource.stop(); } catch (_) {}
+          bgmSource = null;
+        }
+        bgmGain = null;
+      }
+
+      function pauseWebBgm() {
+        bgmRequestSeq++;
+        bgmShouldPlay = false;
+        bgmActive = false;
+        bgmStarting = false;
+        if (bgmSource) {
+          try { bgmSource.stop(); } catch (_) {}
+          bgmSource = null;
+        }
+      }
+
+      function resumeWebBgm(volume) {
+        startWebBgm(bgmLastPath, typeof volume === 'number' ? volume : bgmLastVolume);
+      }
+
+      function setWebBgmVolume(volume) {
+        bgmLastVolume = Math.max(0, Math.min(1, volume));
+        if (bgmGain && audioCtx) {
+          bgmGain.gain.setValueAtTime(bgmLastVolume, audioCtx.currentTime);
+        }
+        if (bgmLastVolume <= 0.001) {
+          stopWebBgm();
+        }
+      }
+
+      function playWebSfx(assetPath, volume) {
+        var vol = Math.max(0, Math.min(1, volume));
+        if (vol <= 0.001) return;
+        var ctx = ensureCtx();
+        if (!ctx) return;
+        fetchAndDecode(assetPath).then(function (buffer) {
+          if (!buffer) return;
+          try {
+            var src = ctx.createBufferSource();
+            src.buffer = buffer;
+            var gain = ctx.createGain();
+            gain.gain.value = vol;
+            src.connect(gain);
+            gain.connect(ctx.destination);
+            src.start(0);
+          } catch (_) {}
+        });
+      }
+
+      window.__dogtopiaWebAudio = {
+        unlock: unlockWebAudio,
+        playSfx: playWebSfx,
+        startBgm: startWebBgm,
+        stopBgm: stopWebBgm,
+        pauseBgm: pauseWebBgm,
+        resumeBgm: resumeWebBgm,
+        setBgmVolume: setWebBgmVolume,
+        get isBgmPlaying() {
+          return bgmActive;
+        }
+      };
+
+      window.addEventListener('pointerdown', unlockWebAudio, { passive: true });
+      window.addEventListener('touchstart', unlockWebAudio, { passive: true });
+      window.addEventListener('click', unlockWebAudio, { passive: true });
+      window.addEventListener('keydown', unlockWebAudio, { passive: true });
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(function () {});
+        }
+      });
+
       // 2. Mobile landscape auto-rotate lock (supports landscape-primary & secondary).
       var orientationLocked = false;
       function isTouchMobile() {

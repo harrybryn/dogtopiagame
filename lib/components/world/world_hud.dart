@@ -498,8 +498,7 @@ class WorldHUD extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              if (onOpenIslands != null &&
-                  (selectedHab == null || selectedHab.underConstruction)) ...[
+              if (onOpenIslands != null) ...[
                 KeyedSubtree(
                   key: walkthroughKeys?[WalkthroughTargets.hudIslands],
                   child: _buildBadgeButton(

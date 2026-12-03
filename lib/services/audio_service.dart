@@ -2,6 +2,8 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'web_audio_bridge_stub.dart'
+    if (dart.library.js_interop) 'web_audio_bridge_web.dart';
 
 class SoundManager {
   static final SoundManager instance = SoundManager._internal();
@@ -70,7 +72,9 @@ class SoundManager {
   }
 
   Future<void> init() async {
-    _attachBgmListener();
+    if (!kIsWeb) {
+      _attachBgmListener();
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
       if (prefs.containsKey(_prefBgmEnabled) ||
@@ -93,6 +97,13 @@ class SoundManager {
       debugPrint('SoundManager prefs load error: $e');
     } finally {
       _prefsLoaded = true;
+    }
+
+    if (kIsWeb) {
+      if (!bgmEnabled || bgmVolume <= 0.001) {
+        WebAudioBridge.stopBgm();
+      }
+      return;
     }
 
     try {
@@ -139,12 +150,15 @@ class SoundManager {
   /// to unlock Chrome/browser autoplay restrictions and start BGM if pending.
   void handleUserInteraction() {
     _hasUserInteracted = true;
+    if (kIsWeb) {
+      WebAudioBridge.unlock();
+    }
     if (!_prefsLoaded) return;
     if (bgmEnabled &&
         bgmVolume > 0.001 &&
         !_isBgmPlaying &&
         !_isStartingBgm) {
-      if (_bgmPlayer.state == PlayerState.paused) {
+      if (!kIsWeb && _bgmPlayer.state == PlayerState.paused) {
         resumeBgm();
       } else {
         startBgm();
@@ -158,7 +172,15 @@ class SoundManager {
 
   Future<void> startBgm() async {
     if (!_prefsLoaded || !bgmEnabled || bgmVolume <= 0.001) return;
-    if (kIsWeb && !_hasUserInteracted) return;
+    if (kIsWeb) {
+      if (!_hasUserInteracted) {
+        WebAudioBridge.startBgm('sounds/bgm.ogg', bgmVolume);
+        return;
+      }
+      WebAudioBridge.startBgm('sounds/bgm.ogg', bgmVolume);
+      _isBgmPlaying = true;
+      return;
+    }
     if (_isBgmPlaying || _isStartingBgm) return;
     final reqId = ++_bgmRequestId;
     _isStartingBgm = true;
@@ -196,6 +218,10 @@ class SoundManager {
   Future<void> stopBgm() async {
     _bgmRequestId++;
     _isBgmPlaying = false;
+    if (kIsWeb) {
+      WebAudioBridge.stopBgm();
+      return;
+    }
     try {
       await _bgmPlayer.setReleaseMode(ReleaseMode.stop);
       await _bgmPlayer.setVolume(0.0);
@@ -208,6 +234,10 @@ class SoundManager {
   Future<void> pauseBgm() async {
     _bgmRequestId++;
     _isBgmPlaying = false;
+    if (kIsWeb) {
+      WebAudioBridge.pauseBgm();
+      return;
+    }
     try {
       await _bgmPlayer.pause();
     } catch (e) {
@@ -217,6 +247,11 @@ class SoundManager {
 
   Future<void> resumeBgm() async {
     if (!bgmEnabled) return;
+    if (kIsWeb) {
+      WebAudioBridge.resumeBgm(bgmVolume);
+      _isBgmPlaying = bgmVolume > 0.001;
+      return;
+    }
     try {
       await _bgmPlayer.setVolume(bgmVolume);
       await _bgmPlayer.resume();
@@ -240,7 +275,11 @@ class SoundManager {
 
   void setBgmVolume(double volume, {bool persist = true}) {
     bgmVolume = volume.clamp(0.0, 1.0);
-    _bgmPlayer.setVolume(bgmEnabled ? bgmVolume : 0.0);
+    if (kIsWeb) {
+      WebAudioBridge.setBgmVolume(bgmEnabled ? bgmVolume : 0.0);
+    } else {
+      _bgmPlayer.setVolume(bgmEnabled ? bgmVolume : 0.0);
+    }
     if (bgmEnabled && bgmVolume <= 0.001) {
       stopBgm();
     } else if (bgmEnabled && bgmVolume > 0.001 && !_isBgmPlaying) {
@@ -272,6 +311,7 @@ class SoundManager {
   }
 
   void _stopAllSfx() {
+    if (kIsWeb) return;
     for (final p in _allSfxPlayers) {
       p.setVolume(0.0).catchError((_) {});
       p.stop().catchError((_) {});
@@ -388,9 +428,13 @@ class SoundManager {
     double volume = 1.0,
   }) async {
     if (!sfxEnabled || sfxVolume <= 0.001) return;
+    final effectiveVolume = (volume * sfxVolume).clamp(0.0, 1.0);
+    if (effectiveVolume <= 0.001) return;
+    if (kIsWeb) {
+      WebAudioBridge.playSfx(assetPath, effectiveVolume);
+      return;
+    }
     try {
-      final effectiveVolume = (volume * sfxVolume).clamp(0.0, 1.0);
-      if (effectiveVolume <= 0.001) return;
       String? mimeType;
       if (assetPath.endsWith('.ogg')) {
         mimeType = 'audio/ogg';
