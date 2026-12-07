@@ -8,6 +8,7 @@ import 'services/cloud_save_service.dart';
 import 'services/local_save_service.dart';
 import 'services/network_status_service.dart';
 import 'services/social_service.dart';
+import 'services/update_notice_service.dart';
 import 'components/common/existing_account_dialog.dart';
 import 'components/common/loading_screen.dart';
 import 'components/common/network_status_overlay.dart';
@@ -224,6 +225,7 @@ class _DogtopiaRootState extends State<DogtopiaRoot>
   }
 
   Future<void> _initServices() async {
+    await UpdateNoticeService.instance.init();
     await SoundManager.instance.init();
     if (!mounted) return;
     _game.syncAudioFromSoundManager();

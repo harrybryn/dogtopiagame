@@ -16,6 +16,7 @@ import '../components/world/build_shop_dialog.dart';
 import '../components/world/goals_dialog.dart';
 import '../components/world/story_journal_dialog.dart';
 import '../components/world/inbox_dialog.dart';
+import '../components/world/update_notice_modal.dart';
 import '../components/world/progress_dialog.dart';
 import '../components/world/ranking_dialog.dart';
 import '../components/world/social_dialog.dart';
@@ -23,6 +24,7 @@ import '../components/world/settings_dialog.dart';
 import '../components/world/habitat_info_dialog.dart';
 import '../models/obstacle_model.dart';
 import '../services/audio_service.dart';
+import '../services/update_notice_service.dart';
 import 'breeding_page.dart';
 
 class WorldViewPage extends StatefulWidget {
@@ -82,12 +84,36 @@ class _WorldViewPageState extends State<WorldViewPage>
   Map<String, String>? _placingBredPuppy;
   String? _hudToast;
   String? _lastWalkthroughCenteredHabId;
+  bool _updateNoticeShownThisSession = false;
 
   @override
   void initState() {
     super.initState();
     _overviewController;
     _handleInitialArgs(widget.initialArgs);
+    _scheduleUpdateNoticeCheck();
+  }
+
+  void _scheduleUpdateNoticeCheck() {
+    if (_updateNoticeShownThisSession ||
+        UpdateNoticeService.instance.isPopupSeen) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          _updateNoticeShownThisSession ||
+          UpdateNoticeService.instance.isPopupSeen ||
+          !widget.game.hasUsername ||
+          widget.game.walkthroughActive) {
+        return;
+      }
+      _updateNoticeShownThisSession = true;
+      UpdateNoticeService.instance.markPopupSeen();
+      showDialog(
+        context: context,
+        builder: (_) => const UpdateNoticeModal(),
+      );
+    });
   }
 
   @override
@@ -122,6 +148,7 @@ class _WorldViewPageState extends State<WorldViewPage>
     if (widget.initialArgs != oldWidget.initialArgs) {
       _handleInitialArgs(widget.initialArgs);
     }
+    _scheduleUpdateNoticeCheck();
   }
 
   void _handleInitialArgs(Map<String, dynamic>? args) {

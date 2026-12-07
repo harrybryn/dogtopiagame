@@ -9,6 +9,7 @@ import '../common/hover_scale.dart';
 import '../../models/walkthrough_step.dart';
 import '../../models/story_model.dart';
 import '../../services/social_service.dart';
+import '../../services/update_notice_service.dart';
 
 class WorldHUD extends StatelessWidget {
   final GameController game;
@@ -2019,14 +2020,18 @@ class _HoverInboxButtonState extends State<HoverInboxButton> {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<void>(
-      stream: SocialService.instance.onSocialChanged,
-      builder: (context, _) {
-        final unclaimed = SocialService.instance.unclaimedGiftCount;
-        return Tooltip(
-          message: unclaimed > 0
-              ? 'Gift Inbox ($unclaimed unclaimed)'
-              : 'Gift Inbox',
+    return ValueListenableBuilder<int>(
+      valueListenable: UpdateNoticeService.instance.unreadNotifier,
+      builder: (context, unreadUpdates, _) {
+        return StreamBuilder<void>(
+          stream: SocialService.instance.onSocialChanged,
+          builder: (context, _) {
+            final unclaimedGifts = SocialService.instance.unclaimedGiftCount;
+            final unclaimed = unclaimedGifts + unreadUpdates;
+            return Tooltip(
+              message: unclaimed > 0
+                  ? 'Mail & Gift Inbox ($unclaimed unread)'
+                  : 'Mail & Gift Inbox',
           child: MouseRegion(
             cursor: SystemMouseCursors.click,
             onEnter: (_) => setState(() => _hovered = true),
@@ -2111,6 +2116,8 @@ class _HoverInboxButtonState extends State<HoverInboxButton> {
               ),
             ),
           ),
+        );
+          },
         );
       },
     );

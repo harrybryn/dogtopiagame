@@ -2,9 +2,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../services/audio_service.dart';
 import '../../services/social_service.dart';
+import '../../services/update_notice_service.dart';
 import '../../state/game_controller.dart';
 import '../common/generic_modal.dart';
 import '../common/hover_scale.dart';
+import 'update_notice_modal.dart';
 
 class InboxDialog extends StatefulWidget {
   final GameController game;
@@ -149,13 +151,149 @@ class _InboxDialogState extends State<InboxDialog> {
     );
   }
 
+  Widget _buildUpdateNoticeMailCard() {
+    return ValueListenableBuilder<int>(
+      valueListenable: UpdateNoticeService.instance.unreadNotifier,
+      builder: (context, unread, _) {
+        final isUnread = unread > 0;
+        return Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [
+                Color(0xFFFFFBEB),
+                Color(0xFFFEF3C7),
+                Color(0xFFFDE68A),
+              ],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isUnread
+                  ? const Color(0xFFDC2626)
+                  : const Color(0xFFD97706),
+              width: isUnread ? 2.0 : 1.6,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFF78350F),
+                  border: Border.all(color: const Color(0xFFF59E0B), width: 2),
+                ),
+                child: const Icon(
+                  Icons.campaign_rounded,
+                  color: Color(0xFFFBBF24),
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        if (isUnread)
+                          Container(
+                            margin: const EdgeInsets.only(right: 6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFDC2626),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Text(
+                              'NEW',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontFamily: 'Lilita One',
+                                fontSize: 9,
+                              ),
+                            ),
+                          ),
+                        const Expanded(
+                          child: Text(
+                            'Patch Notes: ${UpdateNoticeService.currentUpdateTitle}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Color(0xFF3B1404),
+                              fontFamily: 'Lilita One',
+                              fontSize: 13.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Text(
+                      'Tap READ to view all new island & gameplay updates',
+                      style: TextStyle(
+                        color: Color(0xFF92400E),
+                        fontFamily: 'Fredoka',
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              HoverScale(
+                scale: 1.05,
+                onTap: () {
+                  SoundManager.instance.playClick();
+                  UpdateNoticeService.instance.markMailRead();
+                  showDialog(
+                    context: context,
+                    builder: (_) => const UpdateNoticeModal(),
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFFEF3C7)),
+                  ),
+                  child: const Text(
+                    'READ',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontFamily: 'Lilita One',
+                      fontSize: 11,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isSignedIn = SocialService.instance.isAvailable;
     final hasUnclaimed = _gifts.any((g) => !g.claimed);
 
     return GenericModal(
-      title: 'GIFT INBOX',
+      title: 'MAIL & GIFT INBOX',
       titleExtra: isSignedIn
           ? HoverScale(
               scale: 1.08,
@@ -172,6 +310,7 @@ class _InboxDialogState extends State<InboxDialog> {
         children: [
           Column(
             children: [
+                _buildUpdateNoticeMailCard(),
                 if (hasUnclaimed && !_isLoading)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
