@@ -502,28 +502,22 @@ class _BuildShopDialogState extends State<BuildShopDialog>
                                   ),
                                 ),
 
-                              // Current Island Dogs badge
+                              // Dog Habitat tabs
                               if (_activeTab == 'dogs')
-                                Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: compact ? 10 : 14,
-                                    vertical: compact ? 5 : 7,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF4B1E08),
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(
-                                      color: widget.game.currentIsland.themeColor,
-                                      width: 1.5,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    '${widget.game.currentIsland.name.toUpperCase()} BREEDS',
-                                    style: TextStyle(
-                                      color: const Color(0xFFFEF3C7),
-                                      fontFamily: 'Lilita One',
-                                      fontSize: compact ? 10 : 12,
-                                      letterSpacing: 0.5,
+                                Flexible(
+                                  child: SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        _buildFilterTab('all', 'ALL'),
+                                        _buildFilterTab('garden', 'GARDEN'),
+                                        _buildFilterTab('desert', 'DESERT'),
+                                        _buildFilterTab('snow', 'SNOW'),
+                                        _buildFilterTab('forest', 'FOREST'),
+                                        _buildFilterTab('beach', 'BEACH'),
+                                        _buildFilterTab('legendary', 'LEGEND'),
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -1070,14 +1064,16 @@ class _BuildShopDialogState extends State<BuildShopDialog>
 
   // ── 3. Dogs View ──
   Widget _buildDogsView() {
-    final dogs = HabitatCatalog.dogs
-        .where(
-          (d) => IslandCatalog.isDogAllowedOnIsland(
-            d,
-            widget.game.currentIslandId,
-          ),
-        )
-        .toList();
+    final dogs = HabitatCatalog.dogs.where((d) {
+      if (_dogFilter == 'all') return true;
+      if (_dogFilter == 'garden') return d.habitatType == 'garden';
+      if (_dogFilter == 'desert') return d.habitatType == 'desert';
+      if (_dogFilter == 'snow') return d.habitatType == 'snow';
+      if (_dogFilter == 'forest') return d.habitatType == 'forest';
+      if (_dogFilter == 'beach') return d.habitatType == 'beach';
+      if (_dogFilter == 'legendary') return d.habitatType == 'legendary';
+      return true;
+    }).toList();
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -1102,7 +1098,23 @@ class _BuildShopDialogState extends State<BuildShopDialog>
             final dog = dogs[index];
             final canAfford = widget.game.coins >= dog.costCoins &&
                 widget.game.crystals >= dog.costDiamonds;
-            final isUnlocked = widget.game.level >= dog.requiredLevel && !dog.isLocked;
+            final levelUnlocked =
+                widget.game.level >= dog.requiredLevel && !dog.isLocked;
+            final allowedOnIsland = IslandCatalog.isDogAllowedOnIsland(
+                dog, widget.game.currentIslandId);
+            final requiredIslandId = IslandCatalog.requiredIslandIdForDog(dog);
+            final requiredIsland = IslandCatalog.findById(requiredIslandId);
+            final requiredIslandUnlocked =
+                widget.game.isIslandUnlocked(requiredIslandId);
+            final isUnlocked = levelUnlocked && allowedOnIsland;
+            final isIslandLock = !allowedOnIsland;
+
+            String? lockLabel;
+            if (!allowedOnIsland) {
+              lockLabel = requiredIslandUnlocked
+                  ? 'GO TO ${requiredIsland.name.toUpperCase()}'
+                  : 'UNLOCK ${requiredIsland.name.toUpperCase()}';
+            }
 
             // Check if player has an available compatible habitat with open slot (<4 dogs) on this island
             final compatibleHabs = widget.game.currentIslandHabitats
@@ -1129,7 +1141,20 @@ class _BuildShopDialogState extends State<BuildShopDialog>
               isUnlocked: isUnlocked,
               canAfford: canAfford,
               isNew: _isDogFirstTime(dog, isUnlocked: isUnlocked),
+              lockLabelOverride: lockLabel,
+              isIslandLock: isIslandLock,
               onTapLocked: () {
+                if (!allowedOnIsland) {
+                  if (requiredIslandUnlocked) {
+                    widget.game.switchIsland(requiredIslandId);
+                    setState(() {});
+                    _showToast('Switched to ${requiredIsland.name}!');
+                  } else {
+                    _showToast(
+                        'Unlock ${requiredIsland.name} (Lv. ${requiredIsland.requiredLevel}) to adopt ${dog.name}!');
+                  }
+                  return;
+                }
                 _showToast(
                     '${dog.name} is locked! Reach Level ${dog.requiredLevel} to unlock.');
               },
