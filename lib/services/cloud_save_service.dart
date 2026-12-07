@@ -42,6 +42,7 @@ class CloudSaveService {
   static const String _tableName = 'player_saves';
   static const String _preferCloudOnLoginKey = 'dogtopia_prefer_cloud_on_login';
   static const String _connectModeKey = 'dogtopia_google_connect_mode';
+  static const String _prevRefreshTokenKey = 'dogtopia_prev_refresh_token';
 
   bool _initialized = false;
   bool _isSyncing = false;
@@ -105,6 +106,12 @@ class CloudSaveService {
       } else {
         await prefs.remove(_preferCloudOnLoginKey);
       }
+      final prevRefresh = _client.auth.currentSession?.refreshToken;
+      if (switchAccount && prevRefresh != null && prevRefresh.isNotEmpty) {
+        await prefs.setString(_prevRefreshTokenKey, prevRefresh);
+      } else {
+        await prefs.remove(_prevRefreshTokenKey);
+      }
 
       final queryParams =
           selectAccount ? const {'prompt': 'select_account'} : null;
@@ -149,9 +156,19 @@ class CloudSaveService {
 
   /// Deletes the current `auth.users` record if it has no row in `player_saves`
   /// (via the `delete_unlinked_auth_user` Supabase RPC) and signs out.
-  Future<void> discardUnlinkedAuthUser() async {
+  /// If [restorePreviousSession] is true and a previous session refresh token
+  /// was saved before switching, restores the previous account's session.
+  Future<void> discardUnlinkedAuthUser({
+    bool restorePreviousSession = false,
+  }) async {
     _debounceTimer?.cancel();
     if (!_initialized) return;
+    String? prevRefreshToken;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      prevRefreshToken = prefs.getString(_prevRefreshTokenKey);
+      await prefs.remove(_prevRefreshTokenKey);
+    } catch (_) {}
     try {
       if (currentUser != null) {
         await _client.rpc('delete_unlinked_auth_user');
@@ -160,6 +177,15 @@ class CloudSaveService {
       debugPrint('CloudSaveService.discardUnlinkedAuthUser rpc error: $e');
     }
     await signOut();
+    if (restorePreviousSession &&
+        prevRefreshToken != null &&
+        prevRefreshToken.isNotEmpty) {
+      try {
+        await _client.auth.setSession(prevRefreshToken);
+      } catch (e) {
+        debugPrint('CloudSaveService.restorePreviousSession error: $e');
+      }
+    }
   }
 
   /// Debounced cloud auto-save called on game state updates.
@@ -315,12 +341,14 @@ class CloudSaveService {
       }
 
       if (shouldPreferCloud || !game.hasUsername || cloudSavedAt > game.savedAt) {
+        await prefs.remove(_prevRefreshTokenKey);
         game.loadFromJson(cloudData);
         await LocalSaveService.instance.saveNow(game);
         return CloudSyncStatus.loadedFromCloud;
       }
 
       if (game.savedAt > cloudSavedAt) {
+        await prefs.remove(_prevRefreshTokenKey);
         _isSyncing = false;
         final uploaded = await saveNow(game);
         return uploaded
@@ -328,6 +356,7 @@ class CloudSaveService {
             : CloudSyncStatus.failed;
       }
 
+      await prefs.remove(_prevRefreshTokenKey);
       return CloudSyncStatus.upToDate;
     } catch (e) {
       _lastError = e.toString();

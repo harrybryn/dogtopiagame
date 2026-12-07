@@ -77,11 +77,15 @@ class _SettingsDialogState extends State<SettingsDialog> {
       if (status == CloudSyncStatus.noCloudAccountFound) {
         final email = CloudSaveService.instance.userEmail ?? 'This Google account';
         if (selectAccount) {
+          await showNoCloudAccountDialog(context, email);
+          if (!mounted) return;
+          final restoredEmail = CloudSaveService.instance.userEmail;
           setState(() {
             _isCloudBusy = false;
-            _cloudStatusNote = 'No saved cloud account found for $email.';
+            _cloudStatusNote = restoredEmail != null
+                ? '$email is not connected to any game data. Kept $restoredEmail.'
+                : '$email is not connected to any game data yet.';
           });
-          showNoCloudAccountDialog(context, email);
         } else {
           final bound = await showBindEmptyGoogleAccountDialog(
             context,
@@ -294,7 +298,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
     );
     if (!mounted) return;
     if (choice == 'switch') {
-      await _handleGoogleLoginExisting();
+      await _startGoogleAuth(preferCloud: true, selectAccount: true);
     }
   }
 
@@ -419,6 +423,10 @@ class _SettingsDialogState extends State<SettingsDialog> {
     );
 
     if (shouldSwitch == true && mounted) {
+      if (widget.game.hasUsername) {
+        await CloudSaveService.instance.saveNow(widget.game);
+      }
+      if (!mounted) return;
       await _startGoogleAuth(preferCloud: true, selectAccount: true);
     }
   }

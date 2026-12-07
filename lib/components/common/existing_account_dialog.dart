@@ -87,7 +87,7 @@ Future<bool> showExistingGoogleAccountDialog(
           ),
           const SizedBox(height: 12),
           const Text(
-            'Do you want to log in to this account? Your current local guest progress on this device will be replaced.',
+            'Your current unlinked guest progress on this device is not connected to an account and will be permanently lost and replaced if you log in.',
             style: TextStyle(
               color: Color(0xCCFEF3C7),
               fontFamily: 'Fredoka',
@@ -243,7 +243,9 @@ Future<void> showNoCloudAccountDialog(
   BuildContext context,
   String email,
 ) async {
-  await CloudSaveService.instance.discardUnlinkedAuthUser();
+  await CloudSaveService.instance.discardUnlinkedAuthUser(
+    restorePreviousSession: true,
+  );
   if (!context.mounted) return;
   await showDialog<void>(
     context: context,
@@ -270,7 +272,7 @@ Future<void> showNoCloudAccountDialog(
         ],
       ),
       content: Text(
-        '$email does not have an existing Dogtopia account saved in the cloud yet.\n\nTry switching to a Google account that already has a saved island.',
+        '$email is not connected to any Dogtopia game data yet.\n\nYour current account was not changed. Choose a Google account that already has saved progress.',
         style: const TextStyle(
           color: Color(0xFFFEF3C7),
           fontFamily: 'Fredoka',
