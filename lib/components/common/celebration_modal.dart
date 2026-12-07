@@ -238,17 +238,14 @@ class _CelebrationModalState extends State<CelebrationModal>
             child: Column(
               children: [
                 Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      return SingleChildScrollView(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minHeight: constraints.maxHeight,
-                          ),
-                          child: Center(child: body),
-                        ),
-                      );
-                    },
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(
+                        width: modalW * 0.81,
+                        child: body,
+                      ),
+                    ),
                   ),
                 ),
                 SizedBox(height: isCompact ? 8 : 12),
