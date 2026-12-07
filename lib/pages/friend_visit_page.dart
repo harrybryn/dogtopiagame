@@ -95,9 +95,9 @@ class _FriendVisitPageState extends State<FriendVisitPage>
   }
 
   Future<void> _refreshFriendFromCloud() async {
-    if (!CloudSaveService.instance.isAvailable || _friend.userId.isEmpty) return;
+    if (!CloudSaveService.instance.isAvailable || _friend.id.isEmpty) return;
     final latest =
-        await SocialService.instance.fetchFriendById(_friend.userId);
+        await SocialService.instance.fetchFriendById(_friend.id);
     if (!mounted || latest == null) return;
     setState(() {
       _friend = latest;

@@ -23,7 +23,7 @@ void main() {
     addTearDown(game.dispose);
     game.addCurrency(coins: 50000);
     for (int i = 0; i < 5; i++) {
-      game.addXp(5000);
+      game.addCurrency(xp: 5000);
     }
 
     expect(game.canHydratePark, isTrue);
@@ -52,8 +52,8 @@ void main() {
     final game = GameController(startWalkthrough: false);
     addTearDown(game.dispose);
     game.addCurrency(coins: 100000);
-    for (int i = 0; i < 6; i++) {
-      game.addXp(5000);
+    while (game.level < 10) {
+      game.addCurrency(xp: 5000);
     }
 
     final denItem = HabitatCatalog.findById('breeding-den')!;
@@ -86,8 +86,8 @@ void main() {
     final game = GameController(startWalkthrough: false);
     addTearDown(game.dispose);
     game.addCurrency(coins: 500000, crystals: 200);
-    for (int i = 0; i < 25; i++) {
-      game.addXp(10000);
+    while (game.level < 25) {
+      game.addCurrency(xp: 50000);
     }
 
     expect(game.unlockIsland(IslandCatalog.legendaryIslandId), isTrue);

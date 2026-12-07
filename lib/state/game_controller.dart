@@ -1606,7 +1606,7 @@ class GameController extends ChangeNotifier {
 
     final now = DateTime.now().millisecondsSinceEpoch;
     final newHab = HabitatModel(
-      id: 'hab_$now',
+      id: 'hab_${now}_${_placedHabitats.length}',
       type: item.type,
       habitatId: item.id,
       islandId: _currentIslandId,
@@ -2209,7 +2209,8 @@ class GameController extends ChangeNotifier {
       case StoryObjectiveType.careCount:
         return min(obj.targetValue, _storyCareCount);
       case StoryObjectiveType.breedCount:
-        final count = _storyBreedCount + (_activeBreeding != null ? 1 : 0);
+        final count =
+            _storyBreedCount + (_activeBreedingByIsland.isNotEmpty ? 1 : 0);
         return min(obj.targetValue, count);
       case StoryObjectiveType.unlockIsland:
         return _unlockedIslandIds.contains(obj.targetId) ? 1 : 0;
