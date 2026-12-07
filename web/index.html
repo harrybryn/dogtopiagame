@@ -316,6 +316,29 @@
       window.addEventListener('load', lockLandscape);
       window.addEventListener('pointerdown', tryFullscreenAndLandscape, { passive: true });
       window.addEventListener('touchend', tryFullscreenAndLandscape, { passive: true });
+
+      // 3. Keep installed PWA / Service Worker up to date without requiring reinstall.
+      if ('serviceWorker' in navigator) {
+        var refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          if (refreshing) return;
+          refreshing = true;
+          window.location.reload();
+        });
+        function checkSwUpdate() {
+          navigator.serviceWorker.getRegistrations().then(function (regs) {
+            regs.forEach(function (reg) {
+              reg.update().catch(function () {});
+            });
+          }).catch(function () {});
+        }
+        window.addEventListener('load', checkSwUpdate);
+        document.addEventListener('visibilitychange', function () {
+          if (!document.hidden) {
+            checkSwUpdate();
+          }
+        });
+      }
     })();
   </script>
   <script src="flutter_bootstrap.js" async></script>

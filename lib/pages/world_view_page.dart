@@ -708,6 +708,9 @@ class _WorldViewPageState extends State<WorldViewPage>
                                                   onCollectCoins: (id) => widget
                                                       .game
                                                       .collectCoins(id),
+                                                  onCollectCrystals: (id) =>
+                                                      widget.game
+                                                          .collectCrystals(id),
                                                   onCollectDogfood: (id) =>
                                                       widget.game
                                                           .collectDogfood(id),
@@ -819,6 +822,17 @@ class _WorldViewPageState extends State<WorldViewPage>
                                     game: widget.game,
                                     walkthroughKeys: widget.walkthroughKeys,
                                     onOpenBuild: _openBuildShop,
+                                    onOpenDiamondsShop: () => _openBuildShop(
+                                      initialTab: 'diamonds',
+                                      initialCurrencyTab: 'diamonds',
+                                    ),
+                                    onOpenCoinsShop: () => _openBuildShop(
+                                      initialTab: 'diamonds',
+                                      initialCurrencyTab: 'coins_real',
+                                    ),
+                                    onOpenKibbleShop: () => _openBuildShop(
+                                      initialTab: 'packs',
+                                    ),
                                     onOpenGoals: () {
                                       showDialog(
                                         context: context,
@@ -1006,12 +1020,17 @@ class _WorldViewPageState extends State<WorldViewPage>
     );
   }
 
-  void _openBuildShop() {
+  void _openBuildShop({
+    String initialTab = 'categories',
+    String initialCurrencyTab = 'diamonds',
+  }) {
     widget.game.setShopDialogOpen(true);
     showDialog(
       context: context,
       builder: (_) => BuildShopDialog(
         game: widget.game,
+        initialTab: initialTab,
+        initialCurrencyTab: initialCurrencyTab,
         onSelectBuildingToPlace: (item) => _startPlacing(item),
         onSelectHabitatForDog: (dog) {
           setState(() {

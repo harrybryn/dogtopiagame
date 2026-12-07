@@ -85,6 +85,7 @@ class WorldIsometricGrid extends StatefulWidget {
   final String? movingHabitatId;
   final Function(HabitatModel) onSelectHabitat;
   final Function(String habitatId) onCollectCoins;
+  final Function(String habitatId)? onCollectCrystals;
   final Function(String habitatId) onCollectDogfood;
   final Function(String habitatId)? onCompleteConstruction;
   final Function(String habitatId)? onSpeedUpConstruction;
@@ -123,6 +124,7 @@ class WorldIsometricGrid extends StatefulWidget {
     this.movingHabitatId,
     required this.onSelectHabitat,
     required this.onCollectCoins,
+    this.onCollectCrystals,
     required this.onCollectDogfood,
     this.onCompleteConstruction,
     this.onSpeedUpConstruction,
@@ -899,10 +901,16 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
         hab.dogs.isNotEmpty &&
         hab.readyToCollect &&
         hab.coinsAccumulated > 0;
+    final showCrystals = !widget.isVisitMode &&
+        hab.dogs.isNotEmpty &&
+        hab.readyToCollectCrystals &&
+        hab.crystalsAccumulated > 0;
     final showFood = !widget.isVisitMode &&
         hab.readyToCollectDogfood &&
         hab.dogfoodAccumulated > 0;
-    if (!showCoins && !showFood && breeding == null) return const [];
+    if (!showCoins && !showCrystals && !showFood && breeding == null) {
+      return const [];
+    }
 
     final corners = getHabitatCorners(hab.col, hab.row, hab.sizeW, hab.sizeH);
     final footprintW = corners.pRight.dx - corners.pLeft.dx;
@@ -911,6 +919,12 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
     final imgX = corners.center.dx - imgW / 2;
     final imgY = corners.pBottom.dy - imgH * 0.90;
     const double bubbleSize = 56.0;
+    final coinLeft = showCrystals
+        ? imgX + (imgW / 2) - bubbleSize - 4
+        : imgX + (imgW - bubbleSize) / 2;
+    final crystalLeft = showCoins
+        ? imgX + (imgW / 2) + 4
+        : imgX + (imgW - bubbleSize) / 2;
 
     return [
       if (breeding != null)
@@ -921,7 +935,7 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
         ),
       if (showCoins)
         _buildSingleCollectionBubble(
-          left: imgX + (imgW - bubbleSize) / 2,
+          left: coinLeft,
           baseTop: imgY - 36,
           bubbleSize: bubbleSize,
           iconAsset: 'assets/ui/coins.png',
@@ -929,6 +943,17 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
           iconSize: 28,
           tooltip: 'Collect ${hab.coinsAccumulated} Paw Coins!',
           onTap: () => widget.onCollectCoins(hab.id),
+        ),
+      if (showCrystals)
+        _buildSingleCollectionBubble(
+          left: crystalLeft,
+          baseTop: imgY - 36,
+          bubbleSize: bubbleSize,
+          iconAsset: 'assets/ui/diamonds.png',
+          iconTop: 13,
+          iconSize: 28,
+          tooltip: 'Collect ${hab.crystalsAccumulated} Star Crystals!',
+          onTap: () => widget.onCollectCrystals?.call(hab.id),
         ),
       if (showFood)
         _buildSingleCollectionBubble(

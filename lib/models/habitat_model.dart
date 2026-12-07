@@ -15,6 +15,10 @@ class HabitatModel {
   int coinsAccumulated;
   int maxCoins;
   bool readyToCollect;
+  int crystalsAccumulated;
+  int maxCrystals;
+  bool readyToCollectCrystals;
+  int crystalProgressPoints;
   int dogfoodAccumulated;
   int maxDogfood;
   bool readyToCollectDogfood;
@@ -46,6 +50,10 @@ class HabitatModel {
     this.coinsAccumulated = 0,
     this.maxCoins = 1000,
     this.readyToCollect = false,
+    this.crystalsAccumulated = 0,
+    this.maxCrystals = 0,
+    this.readyToCollectCrystals = false,
+    this.crystalProgressPoints = 0,
     this.dogfoodAccumulated = 0,
     this.maxDogfood = 0,
     this.readyToCollectDogfood = false,
@@ -155,6 +163,10 @@ class HabitatModel {
         'coinsAccumulated': coinsAccumulated,
         'maxCoins': maxCoins,
         'readyToCollect': readyToCollect,
+        'crystalsAccumulated': crystalsAccumulated,
+        'maxCrystals': maxCrystals,
+        'readyToCollectCrystals': readyToCollectCrystals,
+        'crystalProgressPoints': crystalProgressPoints,
         'dogfoodAccumulated': dogfoodAccumulated,
         'maxDogfood': maxDogfood,
         'readyToCollectDogfood': readyToCollectDogfood,
@@ -193,6 +205,10 @@ class HabitatModel {
       coinsAccumulated: json['coinsAccumulated'] as int? ?? 0,
       maxCoins: json['maxCoins'] as int? ?? 1000,
       readyToCollect: json['readyToCollect'] as bool? ?? false,
+      crystalsAccumulated: json['crystalsAccumulated'] as int? ?? 0,
+      maxCrystals: json['maxCrystals'] as int? ?? 0,
+      readyToCollectCrystals: json['readyToCollectCrystals'] as bool? ?? false,
+      crystalProgressPoints: json['crystalProgressPoints'] as int? ?? 0,
       dogfoodAccumulated: json['dogfoodAccumulated'] as int? ?? 0,
       maxDogfood: json['maxDogfood'] as int? ?? 0,
       readyToCollectDogfood: json['readyToCollectDogfood'] as bool? ?? false,

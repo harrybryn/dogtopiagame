@@ -252,8 +252,16 @@ class _DogtopiaRootState extends State<DogtopiaRoot>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (_saveHydrated &&
-        _game.hasUsername &&
+    if (!_saveHydrated) return;
+    if (state == AppLifecycleState.resumed) {
+      _game.tickIncome();
+      if (CloudSaveService.instance.isSignedIn) {
+        CloudSaveService.instance.syncOnResume(_game);
+        SocialService.instance.refreshUnclaimedGiftCount();
+      }
+      return;
+    }
+    if (_game.hasUsername &&
         (state == AppLifecycleState.paused ||
             state == AppLifecycleState.inactive ||
             state == AppLifecycleState.detached)) {

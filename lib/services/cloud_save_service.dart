@@ -351,6 +351,58 @@ class CloudSaveService {
     await signOut();
   }
 
+  /// Reconciles local and cloud progress when the app is reopened or resumed.
+  Future<CloudSyncStatus> syncOnResume(GameController game) async {
+    if (!_initialized) return CloudSyncStatus.notConfigured;
+    final user = currentUser;
+    if (user == null) return CloudSyncStatus.notSignedIn;
+    if (_isSyncing) return CloudSyncStatus.upToDate;
+
+    _isSyncing = true;
+    _lastError = null;
+    try {
+      final row = await _client
+          .from(_tableName)
+          .select('save_data')
+          .eq('user_id', user.id)
+          .maybeSingle();
+      if (row == null || row['save_data'] == null) {
+        if (game.hasUsername) {
+          _isSyncing = false;
+          final uploaded = await saveNow(game);
+          return uploaded
+              ? CloudSyncStatus.uploadedLocal
+              : CloudSyncStatus.failed;
+        }
+        return CloudSyncStatus.upToDate;
+      }
+
+      final cloudData = Map<String, dynamic>.from(row['save_data'] as Map);
+      final cloudSavedAt = (cloudData['savedAt'] as num?)?.toInt() ?? 0;
+      if (!game.hasUsername || cloudSavedAt > game.savedAt) {
+        game.loadFromJson(cloudData);
+        await LocalSaveService.instance.saveNow(game);
+        return CloudSyncStatus.loadedFromCloud;
+      }
+
+      if (game.savedAt > cloudSavedAt) {
+        _isSyncing = false;
+        final uploaded = await saveNow(game);
+        return uploaded
+            ? CloudSyncStatus.uploadedLocal
+            : CloudSyncStatus.failed;
+      }
+
+      return CloudSyncStatus.upToDate;
+    } catch (e) {
+      _lastError = e.toString();
+      debugPrint('CloudSaveService.syncOnResume error: $e');
+      return CloudSyncStatus.failed;
+    } finally {
+      _isSyncing = false;
+    }
+  }
+
   void cancelPending() {
     _debounceTimer?.cancel();
   }

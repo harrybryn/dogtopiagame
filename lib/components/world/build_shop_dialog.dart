@@ -15,6 +15,7 @@ class BuildShopDialog extends StatefulWidget {
   final Function(DogCatalogItem)? onSelectHabitatForDog;
   final Function(DogCatalogItem, String habitatId)? onAdoptDog;
   final String initialTab;
+  final String initialCurrencyTab;
 
   const BuildShopDialog({
     super.key,
@@ -23,6 +24,7 @@ class BuildShopDialog extends StatefulWidget {
     this.onSelectHabitatForDog,
     this.onAdoptDog,
     this.initialTab = 'categories',
+    this.initialCurrencyTab = 'diamonds',
   });
 
   @override
@@ -46,6 +48,7 @@ class _BuildShopDialogState extends State<BuildShopDialog>
       duration: const Duration(milliseconds: 700),
     )..repeat(reverse: true);
     _activeTab = widget.initialTab;
+    _currencyTab = widget.initialCurrencyTab;
     _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted &&
           (_activeTab == 'diamonds' || _activeTab == 'packs')) {
@@ -499,22 +502,28 @@ class _BuildShopDialogState extends State<BuildShopDialog>
                                   ),
                                 ),
 
-                              // Dog Habitat tabs
+                              // Current Island Dogs badge
                               if (_activeTab == 'dogs')
-                                Flexible(
-                                  child: SingleChildScrollView(
-                                    scrollDirection: Axis.horizontal,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        _buildFilterTab('all', 'ALL'),
-                                        _buildFilterTab('garden', 'GARDEN'),
-                                        _buildFilterTab('desert', 'DESERT'),
-                                        _buildFilterTab('snow', 'SNOW'),
-                                        _buildFilterTab('forest', 'FOREST'),
-                                        _buildFilterTab('beach', 'BEACH'),
-                                        _buildFilterTab('legendary', 'LEGEND'),
-                                      ],
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: compact ? 10 : 14,
+                                    vertical: compact ? 5 : 7,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF4B1E08),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: widget.game.currentIsland.themeColor,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '${widget.game.currentIsland.name.toUpperCase()} BREEDS',
+                                    style: TextStyle(
+                                      color: const Color(0xFFFEF3C7),
+                                      fontFamily: 'Lilita One',
+                                      fontSize: compact ? 10 : 12,
+                                      letterSpacing: 0.5,
                                     ),
                                   ),
                                 ),
@@ -708,8 +717,10 @@ class _BuildShopDialogState extends State<BuildShopDialog>
         });
       case 'dogs':
         return HabitatCatalog.dogs.any((dog) {
-          final isUnlocked =
-              widget.game.level >= dog.requiredLevel && !dog.isLocked;
+          final isUnlocked = widget.game.level >= dog.requiredLevel &&
+              !dog.isLocked &&
+              IslandCatalog.isDogAllowedOnIsland(
+                  dog, widget.game.currentIslandId);
           return _isDogFirstTime(dog, isUnlocked: isUnlocked);
         });
       case 'buildings':
@@ -1059,16 +1070,14 @@ class _BuildShopDialogState extends State<BuildShopDialog>
 
   // ── 3. Dogs View ──
   Widget _buildDogsView() {
-    final dogs = HabitatCatalog.dogs.where((d) {
-      if (_dogFilter == 'all') return true;
-      if (_dogFilter == 'garden') return d.habitatType == 'garden';
-      if (_dogFilter == 'desert') return d.habitatType == 'desert';
-      if (_dogFilter == 'snow') return d.habitatType == 'snow';
-      if (_dogFilter == 'forest') return d.habitatType == 'forest';
-      if (_dogFilter == 'beach') return d.habitatType == 'beach';
-      if (_dogFilter == 'legendary') return d.habitatType == 'legendary';
-      return true;
-    }).toList();
+    final dogs = HabitatCatalog.dogs
+        .where(
+          (d) => IslandCatalog.isDogAllowedOnIsland(
+            d,
+            widget.game.currentIslandId,
+          ),
+        )
+        .toList();
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -1095,8 +1104,8 @@ class _BuildShopDialogState extends State<BuildShopDialog>
                 widget.game.crystals >= dog.costDiamonds;
             final isUnlocked = widget.game.level >= dog.requiredLevel && !dog.isLocked;
 
-            // Check if player has an available compatible habitat with open slot (<4 dogs)
-            final compatibleHabs = widget.game.placedHabitats
+            // Check if player has an available compatible habitat with open slot (<4 dogs) on this island
+            final compatibleHabs = widget.game.currentIslandHabitats
                 .where((h) =>
                     h.type == 'habitat' &&
                     !h.underConstruction &&
@@ -1126,7 +1135,7 @@ class _BuildShopDialogState extends State<BuildShopDialog>
               },
               onBuy: () {
                 if (compatibleHabs.isEmpty) {
-                  final anyPlaced = widget.game.placedHabitats.any((h) =>
+                  final anyPlaced = widget.game.currentIslandHabitats.any((h) =>
                       h.type == 'habitat' &&
                       HabitatCatalog.isHabitatCompatible(
                         habitatCatalogId: h.habitatId,

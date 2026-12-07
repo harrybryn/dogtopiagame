@@ -461,6 +461,45 @@ class SocialService {
     );
   }
 
+  /// Fetches the latest friend island snapshot directly from `player_saves`.
+  Future<MockFriend?> fetchFriendById(String userId) async {
+    if (!CloudSaveService.instance.isAvailable || userId.isEmpty) return null;
+    try {
+      final row = await _client
+          .from(_savesTable)
+          .select('user_id, username, level, save_data, updated_at')
+          .eq('user_id', userId)
+          .maybeSingle();
+      if (row == null) return null;
+      final map = Map<String, dynamic>.from(row as Map);
+      final username = (map['username'] as String?) ?? 'Keeper';
+      final level = (map['level'] as num?)?.toInt() ?? 1;
+      final saveData = map['save_data'] is Map
+          ? Map<String, dynamic>.from(map['save_data'] as Map)
+          : <String, dynamic>{};
+      if ((saveData['avatarUrl'] as String?)?.isNotEmpty != true) {
+        final avatars = await _fetchAvatarUrls([userId]);
+        final resolved = avatars[userId];
+        if (resolved != null && resolved.isNotEmpty) {
+          saveData['avatarUrl'] = resolved;
+        }
+      }
+      final updatedAt = map['updated_at'] is String
+          ? DateTime.tryParse(map['updated_at'] as String)
+          : null;
+      return MockFriend.fromCloudSave(
+        userId: userId,
+        username: username,
+        level: level,
+        saveData: saveData,
+        updatedAt: updatedAt,
+      );
+    } catch (e) {
+      debugPrint('SocialService.fetchFriendById error: $e');
+      return null;
+    }
+  }
+
   /// Searches players by username (empty query lists players for browsing).
   Future<List<PlayerSearchPreview>> searchPlayers(String query) async {
     if (!CloudSaveService.instance.isAvailable) return const [];

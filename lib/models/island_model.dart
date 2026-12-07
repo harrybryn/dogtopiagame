@@ -95,8 +95,8 @@ class IslandCatalog {
     );
   }
 
-  static String requiredIslandIdForItem(HabitatCatalogItem item) {
-    switch (item.id) {
+  static String requiredIslandIdForHabitatId(String habitatId) {
+    switch (habitatId) {
       case 'desert-oasis':
         return desertIslandId;
       case 'snowy-peak':
@@ -110,6 +110,29 @@ class IslandCatalog {
       default:
         return starterIslandId;
     }
+  }
+
+  static String requiredIslandIdForItem(HabitatCatalogItem item) {
+    return requiredIslandIdForHabitatId(item.id);
+  }
+
+  static String requiredIslandIdForDog(DogCatalogItem dog) {
+    return requiredIslandIdForHabitatId(dog.habitatId);
+  }
+
+  static bool isDogAllowedOnIsland(DogCatalogItem dog, String islandId) {
+    return requiredIslandIdForDog(dog) == islandId;
+  }
+
+  static bool isBreedAllowedOnIsland(String breedId, String islandId) {
+    final normalized = breedId.toLowerCase();
+    for (final dog in HabitatCatalog.dogs) {
+      if (dog.id.toLowerCase() == normalized ||
+          normalized.startsWith(dog.id.toLowerCase())) {
+        return isDogAllowedOnIsland(dog, islandId);
+      }
+    }
+    return false;
   }
 
   /// Only habitats matching the island's biome are placeable on that island.

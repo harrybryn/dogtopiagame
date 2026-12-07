@@ -6,6 +6,7 @@ import '../models/dog_evolution.dart';
 import '../models/dog_model.dart';
 import '../models/habitat_catalog.dart';
 import '../models/habitat_model.dart';
+import '../models/island_model.dart';
 import '../services/audio_service.dart';
 import '../state/game_controller.dart';
 
@@ -54,8 +55,16 @@ class _BreedingPageState extends State<BreedingPage>
   String? _toastMessage;
   late final AnimationController _pulseController;
 
-  List<DogModel> get _allOwnedDogs =>
-      widget.game.placedHabitats.expand((h) => h.dogs).toList();
+  List<DogModel> get _allOwnedDogs => widget.game.currentIslandHabitats
+      .where((h) => h.islandId == widget.game.currentIslandId)
+      .expand((h) => h.dogs)
+      .where(
+        (d) => IslandCatalog.isBreedAllowedOnIsland(
+          d.breedId,
+          widget.game.currentIslandId,
+        ),
+      )
+      .toList();
 
   List<DogModel> get _eligibleDogs => _allOwnedDogs
       .where((d) => d.isAdult && d.level >= minBreedingLevel)

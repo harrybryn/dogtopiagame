@@ -12,6 +12,7 @@ import '../models/friend_visit_model.dart';
 import '../models/habitat_model.dart';
 import '../models/island_model.dart';
 import '../services/audio_service.dart';
+import '../services/social_service.dart';
 import '../state/game_controller.dart';
 
 /// Mock "visit a friend" screen. The friend island is a separate simulation:
@@ -40,7 +41,8 @@ class FriendVisitPage extends StatefulWidget {
   State<FriendVisitPage> createState() => _FriendVisitPageState();
 }
 
-class _FriendVisitPageState extends State<FriendVisitPage> {
+class _FriendVisitPageState extends State<FriendVisitPage>
+    with WidgetsBindingObserver {
   late MockFriend _friend;
   late String _currentIslandId;
   late bool _isIslandOverviewOpen;
@@ -80,6 +82,37 @@ class _FriendVisitPageState extends State<FriendVisitPage> {
           : _friend.unlockedIslandIds.first;
     }
     _syncSelectedHabitatForCurrentIsland();
+    WidgetsBinding.instance.addObserver(this);
+    _refreshFriendFromCloud();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshFriendFromCloud();
+    }
+  }
+
+  Future<void> _refreshFriendFromCloud() async {
+    if (!SocialService.instance.isAvailable || _friend.userId.isEmpty) return;
+    final latest =
+        await SocialService.instance.fetchFriendById(_friend.userId);
+    if (!mounted || latest == null) return;
+    setState(() {
+      _friend = latest;
+      if (!_friend.isIslandUnlocked(_currentIslandId)) {
+        _currentIslandId = _friend.unlockedIslandIds.contains(
+          IslandCatalog.starterIslandId,
+        )
+            ? IslandCatalog.starterIslandId
+            : _friend.unlockedIslandIds.first;
+      }
+      final currentList = _islandHabitats;
+      if (_selectedHabitatId == null ||
+          !currentList.any((h) => h.id == _selectedHabitatId)) {
+        _syncSelectedHabitatForCurrentIsland();
+      }
+    });
   }
 
   List<HabitatModel> get _islandHabitats =>
@@ -147,6 +180,7 @@ class _FriendVisitPageState extends State<FriendVisitPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _toastTimer?.cancel();
     super.dispose();
   }

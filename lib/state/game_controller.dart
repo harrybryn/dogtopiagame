@@ -88,13 +88,13 @@ class GameController extends ChangeNotifier {
   // Claimed every-5-levels milestone rewards (e.g. {5, 10, 15})
   Set<int> _claimedLevelMilestones = {};
 
-  // Water Station Hydration (10m hydrated + 60s 2x rush, 120s cooldown)
-  int _lastHydrateAt = 0;
-  int _hydrationRushEndsAt = 0;
-  int _hydratedUntil = 0;
+  // Water Station Hydration per island (60s 2x rush, 2-hour cooldown)
+  Map<String, int> _lastHydrateAtByIsland = {};
+  Map<String, int> _hydrationRushEndsAtByIsland = {};
+  Map<String, int> _hydratedUntilByIsland = {};
 
-  // Breeding Den persistent session
-  BreedingSession? _activeBreeding;
+  // Breeding Den persistent sessions per island
+  Map<String, BreedingSession> _activeBreedingByIsland = {};
 
   // Shop offer cooldowns & purchase limits
   Map<String, ShopOfferState> _shopOfferStates = {};
@@ -316,10 +316,16 @@ class GameController extends ChangeNotifier {
       'walkthroughCompleted': _walkthroughCompleted,
       'walkthroughRewardClaimed': _walkthroughRewardClaimed,
       'claimedLevelMilestones': _claimedLevelMilestones.toList()..sort(),
-      'lastHydrateAt': _lastHydrateAt,
-      'hydrationRushEndsAt': _hydrationRushEndsAt,
-      'hydratedUntil': _hydratedUntil,
-      'activeBreeding': _activeBreeding?.toJson(),
+      'lastHydrateAtByIsland': _lastHydrateAtByIsland,
+      'hydrationRushEndsAtByIsland': _hydrationRushEndsAtByIsland,
+      'hydratedUntilByIsland': _hydratedUntilByIsland,
+      'lastHydrateAt': _lastHydrateAtByIsland[_currentIslandId] ?? 0,
+      'hydrationRushEndsAt': _hydrationRushEndsAtByIsland[_currentIslandId] ?? 0,
+      'hydratedUntil': _hydratedUntilByIsland[_currentIslandId] ?? 0,
+      'activeBreedingByIsland': _activeBreedingByIsland.map(
+        (k, v) => MapEntry(k, v.toJson()),
+      ),
+      'activeBreeding': activeBreeding?.toJson(),
       'shopOfferStates': _shopOfferStates.map(
         (k, v) => MapEntry(k, v.toJson()),
       ),
@@ -357,19 +363,47 @@ class GameController extends ChangeNotifier {
     );
 
     _sfxEnabled = json['sfxEnabled'] as bool? ?? true;
-    _lastHydrateAt = (json['lastHydrateAt'] as num?)?.toInt() ?? 0;
-    _hydrationRushEndsAt = (json['hydrationRushEndsAt'] as num?)?.toInt() ?? 0;
-    _hydratedUntil = (json['hydratedUntil'] as num?)?.toInt() ?? 0;
+    _lastHydrateAtByIsland = _parseIntMap(json['lastHydrateAtByIsland']);
+    _hydrationRushEndsAtByIsland = _parseIntMap(
+      json['hydrationRushEndsAtByIsland'],
+    );
+    _hydratedUntilByIsland = _parseIntMap(json['hydratedUntilByIsland']);
+
+    final legacyHydrateAt = (json['lastHydrateAt'] as num?)?.toInt() ?? 0;
+    final legacyRushEndsAt = (json['hydrationRushEndsAt'] as num?)?.toInt() ?? 0;
+    final legacyHydratedUntil = (json['hydratedUntil'] as num?)?.toInt() ?? 0;
+    if (_lastHydrateAtByIsland.isEmpty && legacyHydrateAt > 0) {
+      _lastHydrateAtByIsland[IslandCatalog.starterIslandId] = legacyHydrateAt;
+    }
+    if (_hydrationRushEndsAtByIsland.isEmpty && legacyRushEndsAt > 0) {
+      _hydrationRushEndsAtByIsland[IslandCatalog.starterIslandId] =
+          legacyRushEndsAt;
+    }
+    if (_hydratedUntilByIsland.isEmpty && legacyHydratedUntil > 0) {
+      _hydratedUntilByIsland[IslandCatalog.starterIslandId] =
+          legacyHydratedUntil;
+    }
     _lastIncomeTickAt =
         (json['lastIncomeTickAt'] as num?)?.toInt() ?? _savedAt;
 
-    final rawBreeding = json['activeBreeding'];
-    if (rawBreeding is Map) {
-      _activeBreeding = BreedingSession.fromJson(
-        Map<String, dynamic>.from(rawBreeding),
-      );
+    _activeBreedingByIsland = {};
+    final rawBreedingByIsland = json['activeBreedingByIsland'];
+    if (rawBreedingByIsland is Map) {
+      for (final entry in rawBreedingByIsland.entries) {
+        if (entry.value is Map) {
+          _activeBreedingByIsland[entry.key.toString()] =
+              BreedingSession.fromJson(
+                Map<String, dynamic>.from(entry.value as Map),
+              );
+        }
+      }
     } else {
-      _activeBreeding = null;
+      final rawBreeding = json['activeBreeding'];
+      if (rawBreeding is Map) {
+        _activeBreedingByIsland[_currentIslandId] = BreedingSession.fromJson(
+          Map<String, dynamic>.from(rawBreeding),
+        );
+      }
     }
 
     _shopOfferStates = {};
@@ -529,9 +563,9 @@ class GameController extends ChangeNotifier {
     // Resolve any baking/income progress completed while the app was closed
     for (final h in _placedHabitats) {
       for (final d in h.dogs) {
-        d.isInBreeding = _activeBreeding != null &&
-            (d.id == _activeBreeding!.parent1Id ||
-                d.id == _activeBreeding!.parent2Id);
+        final session = _activeBreedingByIsland[h.islandId];
+        d.isInBreeding = session != null &&
+            (d.id == session.parent1Id || d.id == session.parent2Id);
       }
     }
     tickIncome();
@@ -916,15 +950,20 @@ class GameController extends ChangeNotifier {
 
   void _tickLiveTimers() {
     final now = DateTime.now().millisecondsSinceEpoch;
-    final hasActiveTimer = isHydrationRushActive ||
-        hydrationCooldownRemainingSeconds > 0 ||
+    final hasActiveHydrationTimer = _hydrationRushEndsAtByIsland.values.any(
+          (end) => end > now,
+        ) ||
+        _lastHydrateAtByIsland.values.any(
+          (last) => last > 0 && last + hydrationCooldownMs > now,
+        );
+    final hasActiveTimer = hasActiveHydrationTimer ||
         _placedHabitats.any(
           (h) =>
               h.underConstruction ||
               (h.bakingEndsAt != null && !h.readyToCollectDogfood),
         ) ||
         _obstaclesByIsland.values.expand((l) => l).any((o) => o.isClearing) ||
-        (_activeBreeding != null && !_activeBreeding!.readyNotified);
+        _activeBreedingByIsland.values.any((b) => !b.readyNotified);
     if (!hasActiveTimer) return;
 
     final anyCompleted = _placedHabitats.any(
@@ -937,9 +976,9 @@ class GameController extends ChangeNotifier {
                   !h.readyToCollectDogfood &&
                   now >= h.bakingEndsAt!),
         ) ||
-        (_activeBreeding != null &&
-            _activeBreeding!.isReady &&
-            !_activeBreeding!.readyNotified);
+        _activeBreedingByIsland.values.any(
+          (b) => b.isReady && !b.readyNotified,
+        );
     if (anyCompleted) {
       tickIncome();
     } else {
@@ -950,21 +989,18 @@ class GameController extends ChangeNotifier {
   void tickIncome() {
     bool changed = false;
     final now = DateTime.now().millisecondsSinceEpoch;
-    final hydrated = isIslandHydrated;
-    final rushActive = isHydrationRushActive;
-
     final elapsedMs = _lastIncomeTickAt > 0
         ? max(10000, now - _lastIncomeTickAt)
         : 10000;
     final ticks = (elapsedMs ~/ 10000).clamp(1, 8640); // Up to 24h offline
     _lastIncomeTickAt = now;
 
-    if (_activeBreeding != null &&
-        _activeBreeding!.isReady &&
-        !_activeBreeding!.readyNotified) {
-      _activeBreeding!.readyNotified = true;
-      SoundManager.instance.playLevelUp();
-      changed = true;
+    for (final session in _activeBreedingByIsland.values) {
+      if (session.isReady && !session.readyNotified) {
+        session.readyNotified = true;
+        SoundManager.instance.playLevelUp();
+        changed = true;
+      }
     }
 
     for (final h in _placedHabitats) {
@@ -998,9 +1034,16 @@ class GameController extends ChangeNotifier {
               0, (sum, d) => sum + (30 + (d.level * 15)));
           final levelMultiplier = 1.0 + (h.level - 1) * 0.15;
           final baseAdd = max(25, ((dogRate / 4) * levelMultiplier).round());
+          final hydrated = isIslandHydratedFor(h.islandId);
+          final rushActive = isHydrationRushActiveFor(h.islandId);
+          final isLegendaryIsland =
+              h.islandId == IslandCatalog.legendaryIslandId;
           var adjustedAdd = hydrated
               ? (baseAdd * 1.15).round()
               : max(10, (baseAdd * 0.5).round());
+          if (isLegendaryIsland) {
+            adjustedAdd = (adjustedAdd * 3.0).round();
+          }
           if (rushActive && ticks == 1) {
             adjustedAdd *= 2;
           }
@@ -1012,6 +1055,38 @@ class GameController extends ChangeNotifier {
               h.readyToCollect = true;
             }
             changed = true;
+          }
+
+          if (isLegendaryIsland) {
+            final targetMaxCrystals =
+                h.level <= 1 ? 3 : (h.level == 2 ? 5 : 8);
+            if (h.maxCrystals < targetMaxCrystals) {
+              h.maxCrystals = targetMaxCrystals;
+            }
+            if (h.crystalsAccumulated < h.maxCrystals) {
+              final levelBoost = 1.0 + (h.level - 1) * 0.25;
+              final hydrateBoost = hydrated ? 1.15 : 1.0;
+              final rushMult = (rushActive && ticks == 1) ? 2 : 1;
+              final ptsPerTick = max(
+                1,
+                (h.dogs.length * levelBoost * hydrateBoost * rushMult).round(),
+              );
+              h.crystalProgressPoints += ptsPerTick * ticks;
+              const int pointsPerDiamond = 360;
+              if (h.crystalProgressPoints >= pointsPerDiamond) {
+                final earned = h.crystalProgressPoints ~/ pointsPerDiamond;
+                final space = h.maxCrystals - h.crystalsAccumulated;
+                final addedCrystals = min(space, earned);
+                if (addedCrystals > 0) {
+                  h.crystalsAccumulated += addedCrystals;
+                  h.crystalProgressPoints %= pointsPerDiamond;
+                  h.readyToCollectCrystals = true;
+                  changed = true;
+                } else {
+                  h.crystalProgressPoints = 0;
+                }
+              }
+            }
           }
         }
       }
@@ -1081,37 +1156,66 @@ class GameController extends ChangeNotifier {
     return true;
   }
 
-  bool get isIslandHydrated =>
-      DateTime.now().millisecondsSinceEpoch < _hydratedUntil;
+  static Map<String, int> _parseIntMap(dynamic raw) {
+    if (raw is! Map) return {};
+    final out = <String, int>{};
+    for (final entry in raw.entries) {
+      final val = (entry.value as num?)?.toInt() ?? 0;
+      if (val > 0) {
+        out[entry.key.toString()] = val;
+      }
+    }
+    return out;
+  }
 
-  bool get isHydrationRushActive =>
-      DateTime.now().millisecondsSinceEpoch < _hydrationRushEndsAt;
+  bool isIslandHydratedFor(String islandId) =>
+      DateTime.now().millisecondsSinceEpoch <
+      (_hydratedUntilByIsland[islandId] ?? 0);
 
-  int get hydrationRushRemainingSeconds {
-    final diff = _hydrationRushEndsAt - DateTime.now().millisecondsSinceEpoch;
+  bool isHydrationRushActiveFor(String islandId) =>
+      DateTime.now().millisecondsSinceEpoch <
+      (_hydrationRushEndsAtByIsland[islandId] ?? 0);
+
+  int hydrationRushRemainingSecondsFor(String islandId) {
+    final diff =
+        (_hydrationRushEndsAtByIsland[islandId] ?? 0) -
+        DateTime.now().millisecondsSinceEpoch;
     return diff > 0 ? (diff / 1000).ceil() : 0;
   }
 
-  static const int hydrationCooldownMs = 2 * 60 * 60 * 1000; // 2 hours
-  static const int hydrationEffectDurationMs = 60 * 1000; // 1 minute
-
-  int get hydrationCooldownRemainingSeconds {
-    final endsAt = _lastHydrateAt + hydrationCooldownMs;
+  int hydrationCooldownRemainingSecondsFor(String islandId) {
+    final last = _lastHydrateAtByIsland[islandId] ?? 0;
+    if (last <= 0) return 0;
+    final endsAt = last + hydrationCooldownMs;
     final diff = endsAt - DateTime.now().millisecondsSinceEpoch;
     return diff > 0 ? (diff / 1000).ceil() : 0;
   }
 
+  bool get isIslandHydrated => isIslandHydratedFor(_currentIslandId);
+
+  bool get isHydrationRushActive => isHydrationRushActiveFor(_currentIslandId);
+
+  int get hydrationRushRemainingSeconds =>
+      hydrationRushRemainingSecondsFor(_currentIslandId);
+
+  static const int hydrationCooldownMs = 2 * 60 * 60 * 1000; // 2 hours
+  static const int hydrationEffectDurationMs = 60 * 1000; // 1 minute
+
+  int get hydrationCooldownRemainingSeconds =>
+      hydrationCooldownRemainingSecondsFor(_currentIslandId);
+
   bool get canHydratePark => hydrationCooldownRemainingSeconds == 0;
 
-  /// Activates a 1-minute 2x Hydration Rush across the island with a 2-hour
+  /// Activates a 1-minute 2x Hydration Rush on the current island with a 2-hour
   /// cooldown, awarding instant bonus coins + XP. Returns coins awarded, or 0
   /// if still on cooldown.
   int hydratePark() {
     if (!canHydratePark) return 0;
     final now = DateTime.now().millisecondsSinceEpoch;
-    _lastHydrateAt = now;
-    _hydrationRushEndsAt = now + hydrationEffectDurationMs;
-    _hydratedUntil = now + hydrationEffectDurationMs;
+    _lastHydrateAtByIsland[_currentIslandId] = now;
+    _hydrationRushEndsAtByIsland[_currentIslandId] =
+        now + hydrationEffectDurationMs;
+    _hydratedUntilByIsland[_currentIslandId] = now + hydrationEffectDurationMs;
 
     final totalDogs = currentIslandHabitats.fold<int>(
       0,
@@ -1129,14 +1233,37 @@ class GameController extends ChangeNotifier {
   bool collectCoins(String habitatId) {
     final h = _placedHabitats.firstWhere((it) => it.id == habitatId,
         orElse: () => HabitatModel(id: '', habitatId: '', name: '', col: 0, row: 0));
-    if (h.id.isEmpty || h.dogs.isEmpty || h.coinsAccumulated <= 0) return false;
+    if (h.id.isEmpty ||
+        (h.dogs.isEmpty && !h.isWaterStation) ||
+        (h.coinsAccumulated <= 0 && h.crystalsAccumulated <= 0)) {
+      return false;
+    }
 
     _coins += h.coinsAccumulated;
     h.coinsAccumulated = 0;
     h.readyToCollect = false;
+    if (h.crystalsAccumulated > 0) {
+      _crystals += h.crystalsAccumulated;
+      h.crystalsAccumulated = 0;
+      h.readyToCollectCrystals = false;
+    }
     h.lastCollectTime = DateTime.now().millisecondsSinceEpoch;
     _recordTaskProgress('Collect');
     SoundManager.instance.playCollectCoins();
+    notifyListeners();
+    return true;
+  }
+
+  bool collectCrystals(String habitatId) {
+    final h = _placedHabitats.firstWhere((it) => it.id == habitatId,
+        orElse: () => HabitatModel(id: '', habitatId: '', name: '', col: 0, row: 0));
+    if (h.id.isEmpty || h.crystalsAccumulated <= 0) return false;
+
+    _crystals += h.crystalsAccumulated;
+    h.crystalsAccumulated = 0;
+    h.readyToCollectCrystals = false;
+    h.lastCollectTime = DateTime.now().millisecondsSinceEpoch;
+    SoundManager.instance.playQuestReward();
     notifyListeners();
     return true;
   }
@@ -1181,6 +1308,11 @@ class GameController extends ChangeNotifier {
 
   // ── Building Ownership Limits & Unique Restrictions ──
   int getBuildingOwnedCount(String catalogId) {
+    if (catalogId == 'breeding-den') {
+      return currentIslandHabitats
+          .where((h) => h.habitatId == catalogId)
+          .length;
+    }
     return _placedHabitats.where((h) => h.habitatId == catalogId).length;
   }
 
@@ -1307,13 +1439,14 @@ class GameController extends ChangeNotifier {
     return true;
   }
 
-  // ── Persistent Breeding System ──
-  BreedingSession? get activeBreeding => _activeBreeding;
+  // ── Persistent Breeding System (per island) ──
+  BreedingSession? get activeBreeding =>
+      _activeBreedingByIsland[_currentIslandId];
   bool get isBreedingInProgress =>
-      _activeBreeding != null && !_activeBreeding!.isReady;
+      activeBreeding != null && !activeBreeding!.isReady;
   bool get isBreedingReadyToClaim =>
-      _activeBreeding != null && _activeBreeding!.isReady;
-  bool get hasBuiltBreedingDen => _placedHabitats.any(
+      activeBreeding != null && activeBreeding!.isReady;
+  bool get hasBuiltBreedingDen => currentIslandHabitats.any(
         (h) => h.habitatId == 'breeding-den' && !h.underConstruction,
       );
 
@@ -1326,10 +1459,29 @@ class GameController extends ChangeNotifier {
     return null;
   }
 
+  String? _findIslandIdForDog(String dogId) {
+    for (final h in _placedHabitats) {
+      if (h.dogs.any((d) => d.id == dogId)) {
+        return h.islandId;
+      }
+    }
+    return null;
+  }
+
   bool startBreeding(DogModel p1, DogModel p2, {int costCoins = 500}) {
-    if (_activeBreeding != null) return false;
+    if (activeBreeding != null) return false;
     if (!hasBuiltBreedingDen) return false;
     if (p1.id == p2.id) return false;
+    if (_findIslandIdForDog(p1.id) != _currentIslandId ||
+        _findIslandIdForDog(p2.id) != _currentIslandId) {
+      SoundManager.instance.playSadWhimper();
+      return false;
+    }
+    if (!IslandCatalog.isBreedAllowedOnIsland(p1.breedId, _currentIslandId) ||
+        !IslandCatalog.isBreedAllowedOnIsland(p2.breedId, _currentIslandId)) {
+      SoundManager.instance.playSadWhimper();
+      return false;
+    }
     if (!p1.isAdult || p1.level < 12 || !p2.isAdult || p2.level < 12) {
       return false;
     }
@@ -1361,7 +1513,7 @@ class GameController extends ChangeNotifier {
     p1.isInBreeding = true;
     p2.isInBreeding = true;
 
-    _activeBreeding = BreedingSession(
+    _activeBreedingByIsland[_currentIslandId] = BreedingSession(
       parent1Id: p1.id,
       parent2Id: p2.id,
       parent1BreedId: p1.breedId,
@@ -1379,7 +1531,7 @@ class GameController extends ChangeNotifier {
   }
 
   bool speedUpBreeding() {
-    final session = _activeBreeding;
+    final session = activeBreeding;
     if (session == null || session.isReady) return false;
     final cost = speedUpCostForSeconds(session.remainingSeconds);
     if (_crystals < cost) {
@@ -1396,8 +1548,8 @@ class GameController extends ChangeNotifier {
     return true;
   }
 
-  void _releaseBreedingParents() {
-    final session = _activeBreeding;
+  void _releaseBreedingParentsForIsland(String islandId) {
+    final session = _activeBreedingByIsland[islandId];
     if (session == null) return;
     for (final h in _placedHabitats) {
       for (final d in h.dogs) {
@@ -1409,7 +1561,7 @@ class GameController extends ChangeNotifier {
   }
 
   String? claimBredPuppyToHabitat(String habitatId) {
-    final session = _activeBreeding;
+    final session = activeBreeding;
     if (session == null || !session.isReady) return null;
     final habName = addBredPuppyToHabitat(
       session.resultBreedId,
@@ -1417,18 +1569,18 @@ class GameController extends ChangeNotifier {
       habitatId,
     );
     if (habName == null) return null;
-    _releaseBreedingParents();
-    _activeBreeding = null;
+    _releaseBreedingParentsForIsland(_currentIslandId);
+    _activeBreedingByIsland.remove(_currentIslandId);
     notifyListeners();
     return habName;
   }
 
   bool sellBredPuppy(int sellCoins) {
-    final session = _activeBreeding;
+    final session = activeBreeding;
     if (session == null || !session.isReady) return false;
     _coins += sellCoins;
-    _releaseBreedingParents();
-    _activeBreeding = null;
+    _releaseBreedingParentsForIsland(_currentIslandId);
+    _activeBreedingByIsland.remove(_currentIslandId);
     SoundManager.instance.playQuestReward();
     notifyListeners();
     return true;
@@ -1464,6 +1616,10 @@ class GameController extends ChangeNotifier {
       sizeW: item.sizeW,
       sizeH: item.sizeH,
       maxCoins: item.maxCoins,
+      maxCrystals: (_currentIslandId == IslandCatalog.legendaryIslandId &&
+              item.type == 'habitat')
+          ? 3
+          : 0,
       maxDogfood: item.maxDogfood,
       underConstruction: true,
       constructionDuration: item.buildDurationSeconds,
@@ -1541,6 +1697,10 @@ class GameController extends ChangeNotifier {
       SoundManager.instance.playSadWhimper();
       return false;
     }
+    if (!IslandCatalog.isDogAllowedOnIsland(dogItem, _currentIslandId)) {
+      SoundManager.instance.playSadWhimper();
+      return false;
+    }
     if (!canAfford(dogItem.costCoins, dogItem.costCrystals)) {
       SoundManager.instance.playSadWhimper();
       return false;
@@ -1550,6 +1710,7 @@ class GameController extends ChangeNotifier {
         orElse: () => HabitatModel(id: '', habitatId: '', name: '', col: 0, row: 0));
     if (hab.id.isEmpty ||
         hab.type != 'habitat' ||
+        hab.islandId != _currentIslandId ||
         hab.underConstruction ||
         hab.dogs.length >= 4) {
       SoundManager.instance.playSadWhimper();

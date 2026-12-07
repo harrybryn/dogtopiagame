@@ -14,6 +14,9 @@ class WorldHUD extends StatelessWidget {
   final GameController game;
   final Map<String, GlobalKey>? walkthroughKeys;
   final VoidCallback onOpenBuild;
+  final VoidCallback? onOpenDiamondsShop;
+  final VoidCallback? onOpenCoinsShop;
+  final VoidCallback? onOpenKibbleShop;
   final VoidCallback onOpenGoals;
   final VoidCallback onOpenProgress;
   final VoidCallback onOpenSocial;
@@ -35,6 +38,9 @@ class WorldHUD extends StatelessWidget {
     required this.game,
     this.walkthroughKeys,
     required this.onOpenBuild,
+    this.onOpenDiamondsShop,
+    this.onOpenCoinsShop,
+    this.onOpenKibbleShop,
     required this.onOpenGoals,
     required this.onOpenProgress,
     required this.onOpenSocial,
@@ -386,7 +392,7 @@ class WorldHUD extends StatelessWidget {
                           iconAsset: 'assets/ui/diamonds.png',
                           value: '${game.crystals}',
                           label: 'Star Crystals',
-                          onPlus: onOpenBuild,
+                          onPlus: onOpenDiamondsShop ?? onOpenBuild,
                           pillW: pillW,
                           pillH: pillH,
                         ),
@@ -395,7 +401,7 @@ class WorldHUD extends StatelessWidget {
                           iconAsset: 'assets/ui/coins.png',
                           value: _fmt(game.coins),
                           label: 'Paw Coins',
-                          onPlus: onOpenBuild,
+                          onPlus: onOpenCoinsShop ?? onOpenBuild,
                           pillW: pillW,
                           pillH: pillH,
                         ),
@@ -404,7 +410,7 @@ class WorldHUD extends StatelessWidget {
                           iconAsset: 'assets/ui/dogfood.png',
                           value: _fmt(game.kibble),
                           label: 'Kibble',
-                          onPlus: onOpenBuild,
+                          onPlus: onOpenKibbleShop ?? onOpenBuild,
                           pillW: pillW,
                           pillH: pillH,
                         ),
@@ -1401,7 +1407,8 @@ class WorldHUD extends StatelessWidget {
                               onOpenHabitatCare(hab);
                             } else {
                               if ((hab.dogs.isNotEmpty || hab.isWaterStation) &&
-                                  hab.coinsAccumulated > 0) {
+                                  (hab.coinsAccumulated > 0 ||
+                                      hab.crystalsAccumulated > 0)) {
                                 game.collectCoins(hab.id);
                               }
                             }
