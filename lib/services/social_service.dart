@@ -461,27 +461,55 @@ class SocialService {
     );
   }
 
-  /// Fetches the latest friend island snapshot directly from `player_saves`.
+  /// Fetches the latest island snapshot for any player (friend or non-friend).
+  /// Tries the `get_player_island_for_visit` RPC first (which can bypass
+  /// `player_saves` RLS for public island visits), then falls back to direct
+  /// table select.
   Future<MockFriend?> fetchFriendById(String userId) async {
     if (!CloudSaveService.instance.isAvailable || userId.isEmpty) return null;
     try {
-      final row = await _client
-          .from(_savesTable)
-          .select('user_id, username, level, save_data, updated_at')
-          .eq('user_id', userId)
-          .maybeSingle();
-      if (row == null) return null;
-      final map = Map<String, dynamic>.from(row as Map);
+      Map<String, dynamic>? map;
+      try {
+        final rpcRes = await _client.rpc(
+          'get_player_island_for_visit',
+          params: {'p_user_id': userId},
+        );
+        if (rpcRes is List && rpcRes.isNotEmpty) {
+          map = Map<String, dynamic>.from(rpcRes.first as Map);
+        } else if (rpcRes is Map) {
+          map = Map<String, dynamic>.from(rpcRes);
+        }
+      } on PostgrestException catch (e) {
+        if (e.code != 'PGRST202') rethrow;
+      }
+
+      if (map == null) {
+        final row = await _client
+            .from(_savesTable)
+            .select('user_id, username, level, save_data, updated_at')
+            .eq('user_id', userId)
+            .maybeSingle();
+        if (row != null) {
+          map = Map<String, dynamic>.from(row as Map);
+        }
+      }
+      if (map == null) return null;
+
       final username = (map['username'] as String?) ?? 'Keeper';
       final level = (map['level'] as num?)?.toInt() ?? 1;
       final saveData = map['save_data'] is Map
           ? Map<String, dynamic>.from(map['save_data'] as Map)
           : <String, dynamic>{};
+      final rpcAvatar = map['avatar_url'] as String?;
       if ((saveData['avatarUrl'] as String?)?.isNotEmpty != true) {
-        final avatars = await _fetchAvatarUrls([userId]);
-        final resolved = avatars[userId];
-        if (resolved != null && resolved.isNotEmpty) {
-          saveData['avatarUrl'] = resolved;
+        if (rpcAvatar != null && rpcAvatar.isNotEmpty) {
+          saveData['avatarUrl'] = rpcAvatar;
+        } else {
+          final avatars = await _fetchAvatarUrls([userId]);
+          final resolved = avatars[userId];
+          if (resolved != null && resolved.isNotEmpty) {
+            saveData['avatarUrl'] = resolved;
+          }
         }
       }
       final updatedAt = map['updated_at'] is String
@@ -577,40 +605,16 @@ class SocialService {
     }
 
     try {
-      final row = await _client
-          .from(_savesTable)
-          .select('user_id, username, level, save_data, updated_at')
-          .eq('user_id', preview.userId)
-          .maybeSingle();
-
-      if (row == null) {
-        return MockFriend.fromCloudSave(
-          userId: preview.userId,
-          username: preview.username,
-          level: preview.level,
-          saveData: fallbackSave,
-          updatedAt: preview.updatedAt,
-        );
+      final fetched = await fetchFriendById(preview.userId);
+      if (fetched != null) {
+        return fetched;
       }
-
-      final saveData = row['save_data'] is Map
-          ? Map<String, dynamic>.from(row['save_data'] as Map)
-          : Map<String, dynamic>.from(fallbackSave);
-      if ((saveData['avatarUrl'] as String?)?.isEmpty ?? true) {
-        if (preview.avatarUrl != null && preview.avatarUrl!.isNotEmpty) {
-          saveData['avatarUrl'] = preview.avatarUrl;
-        }
-      }
-      final updatedAt = row['updated_at'] is String
-          ? DateTime.tryParse(row['updated_at'] as String)
-          : preview.updatedAt;
-
       return MockFriend.fromCloudSave(
         userId: preview.userId,
-        username: (row['username'] as String?) ?? preview.username,
-        level: (row['level'] as num?)?.toInt() ?? preview.level,
-        saveData: saveData,
-        updatedAt: updatedAt,
+        username: preview.username,
+        level: preview.level,
+        saveData: fallbackSave,
+        updatedAt: preview.updatedAt,
       );
     } catch (e) {
       debugPrint('SocialService.fetchPlayerIslandForVisit error: $e');

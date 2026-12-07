@@ -12,6 +12,7 @@ import '../models/friend_visit_model.dart';
 import '../models/habitat_model.dart';
 import '../models/island_model.dart';
 import '../services/audio_service.dart';
+import '../services/cloud_save_service.dart';
 import '../services/social_service.dart';
 import '../state/game_controller.dart';
 
@@ -94,7 +95,7 @@ class _FriendVisitPageState extends State<FriendVisitPage>
   }
 
   Future<void> _refreshFriendFromCloud() async {
-    if (!SocialService.instance.isAvailable || _friend.userId.isEmpty) return;
+    if (!CloudSaveService.instance.isAvailable || _friend.userId.isEmpty) return;
     final latest =
         await SocialService.instance.fetchFriendById(_friend.userId);
     if (!mounted || latest == null) return;
