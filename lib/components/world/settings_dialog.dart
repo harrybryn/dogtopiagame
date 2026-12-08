@@ -165,8 +165,8 @@ class _SettingsDialogState extends State<SettingsDialog> {
         backgroundColor: Colors.transparent,
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         child: Container(
-          constraints: const BoxConstraints(maxWidth: 400),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
+          constraints: const BoxConstraints(maxWidth: 360),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
           decoration: BoxDecoration(
             color: const Color(0xFF260D02),
             borderRadius: BorderRadius.circular(24),
@@ -204,14 +204,14 @@ class _SettingsDialogState extends State<SettingsDialog> {
               ),
               const SizedBox(height: 10),
               const Text(
-                'Are you sure you want to switch accounts? Your current guest progress is not connected yet and will be permanently deleted if you continue.',
+                'Your current guest island is not linked to an account and will be permanently lost if you switch.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white,
                   fontFamily: 'Fredoka',
-                  fontSize: 13.5,
+                  fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  height: 1.35,
+                  height: 1.3,
                 ),
               ),
               const SizedBox(height: 12),

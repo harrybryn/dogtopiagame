@@ -16,8 +16,12 @@ Future<bool> showExistingGoogleAccountDialog(
   final result = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
-    builder: (ctx) => AlertDialog(
-      backgroundColor: const Color(0xFF2A1205),
+    builder: (ctx) => Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 390),
+        child: AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          backgroundColor: const Color(0xFF2A1205),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
         side: const BorderSide(color: Color(0xFFFBBF24), width: 2.2),
@@ -44,18 +48,18 @@ Future<bool> showExistingGoogleAccountDialog(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            '${account.email} is already connected to an existing Dogtopia account:',
+            '${account.email} is already linked to:',
             style: const TextStyle(
               color: Color(0xFFFEF3C7),
               fontFamily: 'Fredoka',
               fontWeight: FontWeight.w600,
-              fontSize: 13.5,
-              height: 1.35,
+              fontSize: 13,
+              height: 1.3,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: const Color(0xFF3E1805),
               borderRadius: BorderRadius.circular(14),
@@ -69,31 +73,31 @@ Future<bool> showExistingGoogleAccountDialog(
                   style: const TextStyle(
                     color: Color(0xFFFEF08A),
                     fontFamily: 'Lilita One',
-                    fontSize: 17,
+                    fontSize: 16,
                   ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 Text(
                   'Level ${account.level} · ${account.coins} Coins',
                   style: const TextStyle(
                     color: Color(0xFF67E8F9),
                     fontFamily: 'Fredoka',
                     fontWeight: FontWeight.w700,
-                    fontSize: 12.5,
+                    fontSize: 12,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           const Text(
-            'Your current unlinked guest progress on this device is not connected to an account and will be permanently lost and replaced if you log in.',
+            'Logging in will permanently replace your unlinked guest progress on this device.',
             style: TextStyle(
               color: Color(0xCCFEF3C7),
               fontFamily: 'Fredoka',
               fontWeight: FontWeight.w600,
               fontSize: 12.5,
-              height: 1.35,
+              height: 1.3,
             ),
           ),
         ],
@@ -133,6 +137,8 @@ Future<bool> showExistingGoogleAccountDialog(
           ),
         ),
       ],
+        ),
+      ),
     ),
   );
 
@@ -156,8 +162,12 @@ Future<bool> showBindEmptyGoogleAccountDialog(
   final result = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
-    builder: (ctx) => AlertDialog(
-      backgroundColor: const Color(0xFF2A1205),
+    builder: (ctx) => Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 390),
+        child: AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          backgroundColor: const Color(0xFF2A1205),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
         side: const BorderSide(color: Color(0xFFFBBF24), width: 2.2),
@@ -179,13 +189,13 @@ Future<bool> showBindEmptyGoogleAccountDialog(
         ],
       ),
       content: Text(
-        '$email does not have any saved Dogtopia progress in the cloud yet.\n\nDo you want to bind/connect your current game to this Google account?',
+        '$email has no saved Dogtopia progress yet.\n\nConnect your current island to this Google account?',
         style: const TextStyle(
           color: Color(0xFFFEF3C7),
           fontFamily: 'Fredoka',
           fontWeight: FontWeight.w600,
-          fontSize: 13.5,
-          height: 1.4,
+          fontSize: 13,
+          height: 1.35,
         ),
       ),
       actions: [
@@ -223,6 +233,8 @@ Future<bool> showBindEmptyGoogleAccountDialog(
           ),
         ),
       ],
+        ),
+      ),
     ),
   );
 
@@ -249,8 +261,12 @@ Future<void> showNoCloudAccountDialog(
   if (!context.mounted) return;
   await showDialog<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      backgroundColor: const Color(0xFF2A1205),
+    builder: (ctx) => Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
+        child: AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          backgroundColor: const Color(0xFF2A1205),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
         side: const BorderSide(color: Color(0xFFFBBF24), width: 2.2),
@@ -272,13 +288,13 @@ Future<void> showNoCloudAccountDialog(
         ],
       ),
       content: Text(
-        '$email is not connected to any Dogtopia game data yet.\n\nYour current account was not changed. Choose a Google account that already has saved progress.',
+        '$email is not connected to any Dogtopia game data yet.\n\nYour current account was not changed.',
         style: const TextStyle(
           color: Color(0xFFFEF3C7),
           fontFamily: 'Fredoka',
           fontWeight: FontWeight.w600,
-          fontSize: 13.5,
-          height: 1.4,
+          fontSize: 13,
+          height: 1.35,
         ),
       ),
       actionsAlignment: MainAxisAlignment.center,
@@ -305,6 +321,8 @@ Future<void> showNoCloudAccountDialog(
           ),
         ),
       ],
+        ),
+      ),
     ),
   );
 }
