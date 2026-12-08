@@ -79,109 +79,39 @@ class _RankingDialogState extends State<RankingDialog> {
     }
   }
 
-  Color? _auraGlowColorForRank(int rank) {
-    switch (rank) {
-      case 1:
-        return const Color(0xFFF59E0B);
-      case 2:
-        return const Color(0xFF38BDF8);
-      case 3:
-        return const Color(0xFFEA580C);
-      default:
-        return null;
-    }
-  }
-
-  Widget _buildRankBadge(int rank) {
-    final badgeAsset = _badgeAssetForRank(rank);
-    final auraColor = _auraGlowColorForRank(rank);
-    if (badgeAsset != null) {
-      return Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          boxShadow: [
-            if (auraColor != null)
-              BoxShadow(
-                color: auraColor.withValues(alpha: rank == 1 ? 0.65 : 0.45),
-                blurRadius: rank == 1 ? 14 : 10,
-                spreadRadius: rank == 1 ? 2 : 1,
-              ),
-          ],
-        ),
-        child: Image.asset(
-          badgeAsset,
-          width: 48,
-          height: 48,
-          fit: BoxFit.contain,
-          filterQuality: FilterQuality.high,
-        ),
-      );
-    }
-
-    return Container(
-      width: 36,
-      height: 36,
-      margin: const EdgeInsets.symmetric(horizontal: 6),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: const Color(0xFF78350F),
-        border: Border.all(color: const Color(0xFFD97706), width: 1.5),
-      ),
-      child: Center(
-        child: Text(
-          '$rank',
-          style: const TextStyle(
-            color: Colors.white,
-            fontFamily: 'Lilita One',
-            fontSize: 14,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAvatar(String username, String? avatarUrl, int rank) {
-    final auraColor = _auraGlowColorForRank(rank);
+  Widget _buildAvatar(
+    String username,
+    String? avatarUrl, {
+    double size = 40,
+    Color borderColor = const Color(0xFFF59E0B),
+    double borderWidth = 2.0,
+  }) {
     final initial =
         username.trim().isNotEmpty ? username.trim()[0].toUpperCase() : 'K';
     final fallback = Center(
       child: Text(
         initial,
-        style: const TextStyle(
-          color: Color(0xFFFEF08A),
+        style: TextStyle(
+          color: const Color(0xFFFEF08A),
           fontFamily: 'Lilita One',
-          fontSize: 16,
+          fontSize: size * 0.42,
         ),
       ),
     );
     return Container(
-      width: 40,
-      height: 40,
+      width: size,
+      height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(
-          color: auraColor ?? const Color(0xFFF59E0B),
-          width: rank <= 3 ? 2.4 : 1.8,
-        ),
+        border: Border.all(color: borderColor, width: borderWidth),
         color: const Color(0xFF381503),
-        boxShadow: [
-          if (auraColor != null)
-            BoxShadow(
-              color: auraColor.withValues(alpha: rank == 1 ? 0.55 : 0.35),
-              blurRadius: rank == 1 ? 10 : 6,
-              spreadRadius: rank == 1 ? 1.5 : 0.5,
-            ),
-        ],
       ),
       child: avatarUrl != null && avatarUrl.isNotEmpty
           ? ClipOval(
               child: Image.network(
                 avatarUrl,
-                width: 40,
-                height: 40,
+                width: size,
+                height: size,
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => fallback,
               ),
@@ -190,84 +120,101 @@ class _RankingDialogState extends State<RankingDialog> {
     );
   }
 
-  BoxDecoration _cardDecorationForEntry(GlobalLeaderboardEntry entry) {
-    switch (entry.rank) {
-      case 1:
-        return BoxDecoration(
+  Widget _buildViewIslandButton(
+    GlobalLeaderboardEntry entry, {
+    bool compact = false,
+  }) {
+    return HoverScale(
+      scale: 1.06,
+      onTap: _isVisiting ? null : () => _handleViewIsland(entry),
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 8 : 10,
+          vertical: compact ? 4 : 6,
+        ),
+        decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [
-              Color(0xFFFFFBEB),
-              Color(0xFFFEF08A),
-              Color(0xFFFDE047),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+            colors: [Color(0xFF0EA5E9), Color(0xFF0284C7)],
           ),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFFF59E0B), width: 2.6),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0xAAF59E0B),
-              blurRadius: 16,
-              spreadRadius: 2,
-              offset: Offset(0, 2),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xFFBAE6FD)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.flight_takeoff_rounded,
+              size: compact ? 11 : 13,
+              color: Colors.white,
             ),
-            BoxShadow(
-              color: Color(0x66FACC15),
-              blurRadius: 8,
-              spreadRadius: 1,
+            const SizedBox(width: 4),
+            Text(
+              'VIEW ISLAND',
+              style: TextStyle(
+                color: Colors.white,
+                fontFamily: 'Lilita One',
+                fontSize: compact ? 9.5 : 10.5,
+              ),
             ),
           ],
-        );
-      case 2:
-        return BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [
-              Color(0xFFF8FAFC),
-              Color(0xFFE0F2FE),
-              Color(0xFFBAE6FD),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFF38BDF8), width: 2.2),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x8038BDF8),
-              blurRadius: 12,
-              spreadRadius: 1.5,
-              offset: Offset(0, 2),
-            ),
-          ],
-        );
-      case 3:
-        return BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [
-              Color(0xFFFFF7ED),
-              Color(0xFFFFEDD5),
-              Color(0xFFFED7AA),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFFEA580C), width: 2.0),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x66EA580C),
-              blurRadius: 9,
-              spreadRadius: 1,
-              offset: Offset(0, 2),
-            ),
-          ],
-        );
-      default:
-        return BoxDecoration(
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLevelBadge(int level, {bool compact = false}) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 8 : 10,
+        vertical: compact ? 3 : 5,
+      ),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
+        ),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: const Color(0xFFFEF3C7),
+          width: 1.2,
+        ),
+      ),
+      child: Text(
+        'LV $level',
+        style: TextStyle(
+          color: Colors.white,
+          fontFamily: 'Lilita One',
+          fontSize: compact ? 10.5 : 12,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPodiumSpot(
+    GlobalLeaderboardEntry entry, {
+    required bool isFirst,
+    required bool isCompact,
+  }) {
+    final badgeAsset = _badgeAssetForRank(entry.rank)!;
+    final avatarSize = isFirst ? (isCompact ? 50.0 : 64.0) : (isCompact ? 42.0 : 52.0);
+    final badgeSize = isFirst ? (isCompact ? 26.0 : 32.0) : (isCompact ? 22.0 : 28.0);
+    final canViewIsland = !entry.isYou &&
+        entry.userId.isNotEmpty &&
+        entry.userId != 'local_player' &&
+        widget.onVisitFriend != null;
+
+    return Expanded(
+      child: Container(
+        margin: EdgeInsets.only(top: isFirst ? 0 : (isCompact ? 10 : 14)),
+        padding: EdgeInsets.symmetric(
+          horizontal: isCompact ? 6 : 10,
+          vertical: isCompact ? 6 : 10,
+        ),
+        decoration: BoxDecoration(
           gradient: entry.isYou
               ? const LinearGradient(
                   colors: [Color(0xFFFEF3C7), Color(0xFFFDE68A)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
                 )
               : const LinearGradient(
                   colors: [
@@ -282,22 +229,290 @@ class _RankingDialogState extends State<RankingDialog> {
           border: Border.all(
             color: entry.isYou
                 ? const Color(0xFFD97706)
-                : const Color(0xFFE5D5C2),
+                : const Color(0xFFD97706).withValues(alpha: 0.65),
             width: entry.isYou ? 2.2 : 1.5,
           ),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x1878350F),
-              offset: Offset(0, 2),
-              blurRadius: 4,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: avatarSize + badgeSize * 0.35,
+              height: avatarSize + badgeSize * 0.15,
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  _buildAvatar(
+                    entry.username,
+                    entry.avatarUrl,
+                    size: avatarSize,
+                    borderColor: entry.rank == 1
+                        ? const Color(0xFFF59E0B)
+                        : entry.rank == 2
+                            ? const Color(0xFF94A3B8)
+                            : const Color(0xFFB45309),
+                    borderWidth: isFirst ? 2.6 : 2.0,
+                  ),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Image.asset(
+                      badgeAsset,
+                      width: badgeSize,
+                      height: badgeSize,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.high,
+                    ),
+                  ),
+                ],
+              ),
             ),
+            SizedBox(height: isCompact ? 4 : 6),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    entry.username,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: const Color(0xFF3B1404),
+                      fontFamily: 'Lilita One',
+                      fontSize: isFirst ? (isCompact ? 12.5 : 14) : (isCompact ? 11.5 : 13),
+                    ),
+                  ),
+                ),
+                if (entry.isYou) ...[
+                  const SizedBox(width: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD97706),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Text(
+                      'YOU',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontFamily: 'Lilita One',
+                        fontSize: 8.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 3),
+            _buildLevelBadge(entry.level, compact: true),
+            if (canViewIsland) ...[
+              const SizedBox(height: 5),
+              _buildViewIslandButton(entry, compact: true),
+            ],
           ],
-        );
-    }
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTopThreePodium(
+    List<GlobalLeaderboardEntry> top3, {
+    required bool isCompact,
+  }) {
+    final first = top3.isNotEmpty ? top3[0] : null;
+    final second = top3.length > 1 ? top3[1] : null;
+    final third = top3.length > 2 ? top3[2] : null;
+
+    return Container(
+      margin: EdgeInsets.only(bottom: isCompact ? 6 : 8),
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompact ? 6 : 10,
+        vertical: isCompact ? 6 : 8,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(0xFF451A03).withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: const Color(0xFFD97706).withValues(alpha: 0.35),
+          width: 1.2,
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (second != null) ...[
+            _buildPodiumSpot(second, isFirst: false, isCompact: isCompact),
+            SizedBox(width: isCompact ? 6 : 10),
+          ] else
+            const Spacer(),
+          if (first != null)
+            _buildPodiumSpot(first, isFirst: true, isCompact: isCompact),
+          if (third != null) ...[
+            SizedBox(width: isCompact ? 6 : 10),
+            _buildPodiumSpot(third, isFirst: false, isCompact: isCompact),
+          ] else
+            const Spacer(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRankRow(
+    GlobalLeaderboardEntry entry, {
+    bool isPinnedSelf = false,
+  }) {
+    final canViewIsland = !entry.isYou &&
+        entry.userId.isNotEmpty &&
+        entry.userId != 'local_player' &&
+        widget.onVisitFriend != null;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        gradient: (entry.isYou || isPinnedSelf)
+            ? const LinearGradient(
+                colors: [Color(0xFFFEF3C7), Color(0xFFFDE68A)],
+              )
+            : const LinearGradient(
+                colors: [
+                  Color(0xFFFFFFFF),
+                  Color(0xFFFFFBF2),
+                  Color(0xFFFAECD5),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: (entry.isYou || isPinnedSelf)
+              ? const Color(0xFFD97706)
+              : const Color(0xFFE5D5C2),
+          width: (entry.isYou || isPinnedSelf) ? 2.2 : 1.5,
+        ),
+        boxShadow: isPinnedSelf
+            ? const [
+                BoxShadow(
+                  color: Color(0x3378350F),
+                  offset: Offset(0, -2),
+                  blurRadius: 8,
+                ),
+              ]
+            : null,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: (entry.isYou || isPinnedSelf)
+                  ? const Color(0xFFD97706)
+                  : const Color(0xFF78350F),
+              border: Border.all(color: const Color(0xFFFBBF24), width: 1.4),
+            ),
+            child: Center(
+              child: Text(
+                '${entry.rank}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontFamily: 'Lilita One',
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          _buildAvatar(entry.username, entry.avatarUrl, size: 36),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        entry.username,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: entry.isYou
+                              ? const Color(0xFF92400E)
+                              : const Color(0xFF3B1404),
+                          fontFamily: 'Lilita One',
+                          fontSize: 14,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    if (entry.isYou) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFD97706),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'YOU',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontFamily: 'Lilita One',
+                            fontSize: 9,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                Text(
+                  '${entry.buildingsCount} Buildings Placed',
+                  style: const TextStyle(
+                    color: Color(0xFFB45309),
+                    fontFamily: 'Fredoka',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          _buildLevelBadge(entry.level),
+          if (canViewIsland) ...[
+            const SizedBox(width: 8),
+            _buildViewIslandButton(entry),
+          ],
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final isCompact = MediaQuery.sizeOf(context).height < 520;
+    final top3 = _entries.take(3).toList();
+    final rest = _entries.length > 3 ? _entries.sublist(3) : <GlobalLeaderboardEntry>[];
+    GlobalLeaderboardEntry? myEntry;
+    for (final e in _entries) {
+      if (e.isYou) {
+        myEntry = e;
+        break;
+      }
+    }
+    final showPinnedFooter = myEntry != null && myEntry.rank > 3;
+
     return GenericModal(
       title: 'GLOBAL LEADERBOARD',
       maxWidth: 960,
@@ -335,172 +550,29 @@ class _RankingDialogState extends State<RankingDialog> {
                     ),
                   ),
                 )
-              : ListView.separated(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 6,
-                    horizontal: 8,
-                  ),
-                  itemCount: _entries.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 9),
-                  itemBuilder: (context, index) {
-                    final entry = _entries[index];
-                    final canViewIsland = !entry.isYou &&
-                        entry.userId.isNotEmpty &&
-                        entry.userId != 'local_player' &&
-                        widget.onVisitFriend != null;
-
-                    return Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      decoration: _cardDecorationForEntry(entry),
-                      child: Row(
-                        children: [
-                          _buildRankBadge(entry.rank),
-                          const SizedBox(width: 10),
-                          _buildAvatar(
-                            entry.username,
-                            entry.avatarUrl,
-                            entry.rank,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Row(
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        entry.username,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          color: entry.isYou
-                                              ? const Color(0xFF92400E)
-                                              : const Color(0xFF3B1404),
-                                          fontFamily: 'Lilita One',
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w900,
-                                        ),
-                                      ),
-                                    ),
-                                    if (entry.isYou) ...[
-                                      const SizedBox(width: 6),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 6,
-                                          vertical: 1.5,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFD97706),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                        ),
-                                        child: const Text(
-                                          'YOU',
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontFamily: 'Lilita One',
-                                            fontSize: 9.5,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                                Text(
-                                  '${entry.buildingsCount} Buildings Placed',
-                                  style: const TextStyle(
-                                    color: Color(0xFFB45309),
-                                    fontFamily: 'Fredoka',
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [
-                                  Color(0xFFF59E0B),
-                                  Color(0xFFD97706),
-                                ],
+              : Column(
+                  children: [
+                    _buildTopThreePodium(top3, isCompact: isCompact),
+                    Expanded(
+                      child: rest.isEmpty
+                          ? const SizedBox.shrink()
+                          : ListView.separated(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 2,
+                                horizontal: 2,
                               ),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: const Color(0xFFFEF3C7),
-                                width: 1.2,
-                              ),
+                              itemCount: rest.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 6),
+                              itemBuilder: (context, index) =>
+                                  _buildRankRow(rest[index]),
                             ),
-                            child: Text(
-                              'LV ${entry.level}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontFamily: 'Lilita One',
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                          if (canViewIsland) ...[
-                            const SizedBox(width: 8),
-                            HoverScale(
-                              scale: 1.06,
-                              onTap: _isVisiting
-                                  ? null
-                                  : () => _handleViewIsland(entry),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      Color(0xFF0EA5E9),
-                                      Color(0xFF0284C7),
-                                    ],
-                                  ),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: const Color(0xFFBAE6FD),
-                                  ),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.flight_takeoff_rounded,
-                                      size: 13,
-                                      color: Colors.white,
-                                    ),
-                                    SizedBox(width: 4),
-                                    Text(
-                                      'VIEW ISLAND',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontFamily: 'Lilita One',
-                                        fontSize: 10.5,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    );
-                  },
+                    ),
+                    if (showPinnedFooter) ...[
+                      const SizedBox(height: 6),
+                      _buildRankRow(myEntry, isPinnedSelf: true),
+                    ],
+                  ],
                 ),
     );
   }
