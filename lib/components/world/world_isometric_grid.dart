@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../models/habitat_model.dart';
 import '../../models/habitat_catalog.dart';
 import '../../models/dog_evolution.dart';
+import '../../models/food_recipe_model.dart';
 import '../../models/obstacle_model.dart';
 import '../../models/progression_models.dart';
 import '../../services/audio_service.dart';
@@ -928,7 +929,12 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
     final showFood = !widget.isVisitMode &&
         (hab.readyToCollectDogfood || hab.isBakingFinished) &&
         claimableFood > 0;
-    if (!showCoins && !showCrystals && !showFood && breeding == null) {
+    final showBaking = !widget.isVisitMode && !showFood && hab.isBaking;
+    if (!showCoins &&
+        !showCrystals &&
+        !showFood &&
+        !showBaking &&
+        breeding == null) {
       return const [];
     }
 
@@ -974,6 +980,12 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
           iconSize: 28,
           tooltip: 'Collect ${hab.crystalsAccumulated} Star Crystals!',
           onTap: () => widget.onCollectCrystals?.call(hab.id),
+        ),
+      if (showBaking)
+        _buildBakingIndicatorBubble(
+          left: imgX + (imgW - 88) / 2,
+          baseTop: imgY - 40,
+          hab: hab,
         ),
       if (showFood)
         _buildSingleCollectionBubble(
@@ -1097,6 +1109,107 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
           ),
         );
       },
+    );
+  }
+
+  Widget _buildBakingIndicatorBubble({
+    required double left,
+    required double baseTop,
+    required HabitatModel hab,
+  }) {
+    final recipe = FoodRecipeModel.recipes.cast<FoodRecipeModel?>().firstWhere(
+          (r) => r!.id == hab.bakingRecipeId,
+          orElse: () => null,
+        );
+    final foodIcon = recipe?.iconAsset ?? 'assets/ui/dogfood.png';
+    final remainingSecs = hab.bakingRemainingSeconds;
+    final yieldAmt = hab.bakingFoodAmount ?? recipe?.foodAmount ?? 0;
+
+    return Positioned(
+      top: baseTop,
+      left: left,
+      child: HoverScale(
+        scale: 1.12,
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          SoundManager.instance.playClick();
+          widget.onSelectHabitat(hab);
+        },
+        tooltip:
+            'Baking ${hab.bakingRecipeName ?? 'Kibble'}${yieldAmt > 0 ? ' (+$yieldAmt)' : ''}: ${DogStageInfo.formatDuration(remainingSecs)} left',
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF451A03), Color(0xFF290E02)],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: const Color(0xFFFBBF24),
+              width: 2,
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x88000000),
+                blurRadius: 8,
+                offset: Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ClipOval(
+                    child: Container(
+                      width: 24,
+                      height: 24,
+                      color: const Color(0xFFFFFBEB),
+                      padding: const EdgeInsets.all(2),
+                      child: Image.asset(foodIcon, fit: BoxFit.contain),
+                    ),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 3),
+                    child: Icon(
+                      Icons.local_fire_department_rounded,
+                      color: Color(0xFFFB923C),
+                      size: 14,
+                    ),
+                  ),
+                  ClipOval(
+                    child: Container(
+                      width: 24,
+                      height: 24,
+                      color: const Color(0xFFFFFBEB),
+                      padding: const EdgeInsets.all(2),
+                      child: Image.asset(
+                        'assets/ui/dogfood.png',
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                DogStageInfo.formatDuration(remainingSecs),
+                style: const TextStyle(
+                  color: Color(0xFFFEF08A),
+                  fontFamily: 'Lilita One',
+                  fontSize: 9.5,
+                  letterSpacing: 0.4,
+                  height: 1.0,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
