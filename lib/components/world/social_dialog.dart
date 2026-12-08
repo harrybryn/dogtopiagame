@@ -46,10 +46,31 @@ class _SocialDialogState extends State<SocialDialog> {
   @override
   void initState() {
     super.initState();
+    if (!SocialService.instance.isAvailable) {
+      _selectedTab = 2;
+      _loadPlayersInitial();
+    }
     _loadSocial();
     _realtimeSub = SocialService.instance.onSocialChanged.listen((_) {
       _loadSocial(silent: true);
     });
+  }
+
+  Future<void> _loadPlayersInitial() async {
+    setState(() => _isSearching = true);
+    try {
+      final results = await SocialService.instance.searchPlayers('');
+      if (mounted) {
+        setState(() {
+          _searchResults = results;
+          _isSearching = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isSearching = false);
+      }
+    }
   }
 
   @override
@@ -280,12 +301,19 @@ class _SocialDialogState extends State<SocialDialog> {
     if (_isBusy) return;
     SoundManager.instance.playClick();
     setState(() => _isBusy = true);
-    final friend =
-        await SocialService.instance.fetchPlayerIslandForVisit(player);
+    final fetched =
+        await SocialService.instance.fetchFriendById(player.userId);
     if (!mounted) return;
     setState(() => _isBusy = false);
+    if (fetched == null) {
+      _showToast(
+        'Cannot view ${player.username}\'s island yet. Run get_player_island_for_visit SQL in Supabase.',
+        isError: true,
+      );
+      return;
+    }
     if (widget.onVisitFriend != null) {
-      widget.onVisitFriend!(friend);
+      widget.onVisitFriend!(fetched);
     } else {
       widget.onVisit?.call();
     }
