@@ -127,7 +127,16 @@ class GenericModal extends StatelessWidget {
                       vertical: (modalH * 0.014).clamp(6.0, 10.0),
                     ),
                     child: scrollable
-                        ? SingleChildScrollView(child: child)
+                        ? LayoutBuilder(
+                            builder: (context, constraints) => FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.topCenter,
+                              child: SizedBox(
+                                width: constraints.maxWidth,
+                                child: child,
+                              ),
+                            ),
+                          )
                         : child,
                   ),
                 ),
