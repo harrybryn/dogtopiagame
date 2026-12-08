@@ -245,27 +245,27 @@ class HabitatInfoDialog extends StatelessWidget {
                 builder: (context, constraints) {
                   return FittedBox(
                     fit: BoxFit.scaleDown,
-                    alignment: Alignment.topLeft,
+                    alignment: Alignment.center,
                     child: SizedBox(
                       width: constraints.maxWidth,
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'DOGTOPIA CHRONICLE',
                             style: TextStyle(
-                              color: Color(0xFF78350F),
+                              color: const Color(0xFF78350F),
                               fontFamily: 'Lilita One',
-                              fontSize: 13,
+                              fontSize: isCompact ? 12 : 13,
                               letterSpacing: 0.5,
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          SizedBox(height: isCompact ? 4 : 6),
                           Container(
-                            padding: const EdgeInsets.symmetric(
+                            padding: EdgeInsets.symmetric(
                               horizontal: 9,
-                              vertical: 4,
+                              vertical: isCompact ? 3 : 4,
                             ),
                             decoration: BoxDecoration(
                               color: const Color(0xFF3B1404),
@@ -273,31 +273,31 @@ class HabitatInfoDialog extends StatelessWidget {
                             ),
                             child: Text(
                               lore.chapterTag,
-                              style: const TextStyle(
-                                color: Color(0xFFFEF08A),
+                              style: TextStyle(
+                                color: const Color(0xFFFEF08A),
                                 fontFamily: 'Lilita One',
-                                fontSize: 10.5,
+                                fontSize: isCompact ? 9.5 : 10.5,
                                 letterSpacing: 0.5,
                               ),
                             ),
                           ),
-                          SizedBox(height: isCompact ? 8 : 12),
+                          SizedBox(height: isCompact ? 6 : 12),
                           Text(
                             lore.storyLore,
                             style: TextStyle(
                               color: const Color(0xFF3B1404),
                               fontFamily: 'Fredoka',
-                              fontSize: isCompact ? 12 : 13.5,
+                              fontSize: isCompact ? 11 : 13.5,
                               fontWeight: FontWeight.w600,
-                              height: 1.45,
+                              height: isCompact ? 1.32 : 1.45,
                             ),
                           ),
-                          SizedBox(height: isCompact ? 10 : 14),
+                          SizedBox(height: isCompact ? 7 : 14),
                           Container(
                             width: double.infinity,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 11,
-                              vertical: 9,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: isCompact ? 9 : 11,
+                              vertical: isCompact ? 6 : 9,
                             ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFFEF3C7),
@@ -310,10 +310,10 @@ class HabitatInfoDialog extends StatelessWidget {
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.auto_stories_rounded,
-                                  size: 16,
-                                  color: Color(0xFFB45309),
+                                  size: isCompact ? 14 : 16,
+                                  color: const Color(0xFFB45309),
                                 ),
                                 const SizedBox(width: 7),
                                 Expanded(
@@ -322,9 +322,9 @@ class HabitatInfoDialog extends StatelessWidget {
                                     style: TextStyle(
                                       color: const Color(0xFF78350F),
                                       fontFamily: 'Fredoka',
-                                      fontSize: isCompact ? 11.5 : 12.5,
+                                      fontSize: isCompact ? 10.5 : 12.5,
                                       fontWeight: FontWeight.w700,
-                                      height: 1.35,
+                                      height: isCompact ? 1.28 : 1.35,
                                     ),
                                   ),
                                 ),
