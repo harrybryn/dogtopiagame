@@ -151,11 +151,12 @@ class _InboxDialogState extends State<InboxDialog> {
     );
   }
 
-  Widget _buildUpdateNoticeMailCard() {
+  Widget _buildUpdateNoticeMailCard(UpdatePatch patch) {
+    final isLatest = patch.id == UpdateNoticeService.currentUpdateId;
     return ValueListenableBuilder<int>(
       valueListenable: UpdateNoticeService.instance.unreadNotifier,
       builder: (context, unread, _) {
-        final isUnread = unread > 0;
+        final isUnread = isLatest && unread > 0;
         return Container(
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -221,12 +222,12 @@ class _InboxDialogState extends State<InboxDialog> {
                               ),
                             ),
                           ),
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'Patch Notes: ${UpdateNoticeService.currentUpdateTitle}',
+                            'Patch Notes: ${patch.title}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
+                            style: const TextStyle(
                               color: Color(0xFF3B1404),
                               fontFamily: 'Lilita One',
                               fontSize: 13.5,
@@ -235,9 +236,9 @@ class _InboxDialogState extends State<InboxDialog> {
                         ),
                       ],
                     ),
-                    const Text(
-                      'Tap READ to view all new island & gameplay updates',
-                      style: TextStyle(
+                    Text(
+                      patch.summary,
+                      style: const TextStyle(
                         color: Color(0xFF92400E),
                         fontFamily: 'Fredoka',
                         fontSize: 11.5,
@@ -252,10 +253,12 @@ class _InboxDialogState extends State<InboxDialog> {
                 scale: 1.05,
                 onTap: () {
                   SoundManager.instance.playClick();
-                  UpdateNoticeService.instance.markMailRead();
+                  if (isLatest) {
+                    UpdateNoticeService.instance.markMailRead();
+                  }
                   showDialog(
                     context: context,
-                    builder: (_) => const UpdateNoticeModal(),
+                    builder: (_) => UpdateNoticeModal(patch: patch),
                   );
                 },
                 child: Container(
@@ -310,7 +313,8 @@ class _InboxDialogState extends State<InboxDialog> {
         children: [
           Column(
             children: [
-                _buildUpdateNoticeMailCard(),
+              for (final patch in UpdateNoticeService.patches)
+                _buildUpdateNoticeMailCard(patch),
                 if (hasUnclaimed && !_isLoading)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),

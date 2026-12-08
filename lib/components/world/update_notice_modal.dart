@@ -6,11 +6,13 @@ import '../common/hover_scale.dart';
 
 class UpdateNoticeModal extends StatelessWidget {
   final VoidCallback? onClose;
+  final UpdatePatch? patch;
 
-  const UpdateNoticeModal({super.key, this.onClose});
+  const UpdateNoticeModal({super.key, this.onClose, this.patch});
 
   @override
   Widget build(BuildContext context) {
+    final activePatch = patch ?? UpdateNoticeService.patches.first;
     return GenericModal(
       title: 'WHAT\'S NEW IN DOGTOPIA',
       onClose: () {
@@ -32,29 +34,29 @@ class UpdateNoticeModal extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: const Color(0xFFF59E0B), width: 1.5),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(
+                const Icon(
                   Icons.campaign_rounded,
                   color: Color(0xFFFBBF24),
                   size: 22,
                 ),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        UpdateNoticeService.currentUpdateTitle,
-                        style: TextStyle(
+                        activePatch.title,
+                        style: const TextStyle(
                           color: Color(0xFFFEF3C7),
                           fontFamily: 'Lilita One',
                           fontSize: 14,
                         ),
                       ),
                       Text(
-                        'Released ${UpdateNoticeService.currentUpdateDate} · Also saved in Mail',
-                        style: TextStyle(
+                        'Released ${activePatch.date} · Also saved in Mail',
+                        style: const TextStyle(
                           color: Color(0xFFFDE68A),
                           fontFamily: 'Fredoka',
                           fontWeight: FontWeight.w700,
@@ -70,10 +72,10 @@ class UpdateNoticeModal extends StatelessWidget {
           Expanded(
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
-              itemCount: UpdateNoticeService.entries.length,
+              itemCount: activePatch.entries.length,
               separatorBuilder: (_, __) => const SizedBox(height: 8),
               itemBuilder: (context, index) {
-                final item = UpdateNoticeService.entries[index];
+                final item = activePatch.entries[index];
                 return Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
