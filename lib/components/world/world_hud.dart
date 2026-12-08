@@ -323,8 +323,8 @@ class WorldHUD extends StatelessWidget {
     // Shrink the top bar a little on short windows so the side badges keep room.
     final heightScale = (screenH / 620).clamp(0.72, 1.0);
     final xpBarH = isCompact
-        ? ((screenW < 400 ? 54.0 : 62.0) * heightScale).clamp(46.0, 62.0)
-        : (84.0 * scale * heightScale).clamp(58.0, 84.0);
+        ? ((screenW < 400 ? 68.0 : 78.0) * heightScale).clamp(56.0, 78.0)
+        : (106.0 * scale * heightScale).clamp(74.0, 106.0);
     final xpBarW = xpBarH * (3136.0 / 1068.0);
 
     final pillW = isCompact
@@ -338,7 +338,7 @@ class WorldHUD extends StatelessWidget {
 
     // The Goals/Progress/Social stack must always fit between the top bar and
     // the bottom edge, no matter how short the window is.
-    final badgeTop = isCompact ? (xpBarH + 18) : 104.0;
+    final badgeTop = isCompact ? (xpBarH + 14) : (xpBarH + 18).clamp(108.0, 130.0);
     final availableBadgeH = screenH - badgeTop - 16;
     final fitBadgeScale = ((availableBadgeH - 16) / (3 * 124)).clamp(0.38, 1.0);
     final preferredBadgeScale = isCompact
@@ -1148,7 +1148,7 @@ class WorldHUD extends StatelessWidget {
     final xpBarH = isCompact
         ? ((screenW < 400 ? 44.0 : 52.0) * heightScale).clamp(38.0, 52.0)
         : (78.0 * scale * heightScale).clamp(52.0, 78.0);
-    final badgeTop = isCompact ? (xpBarH + 18) : 104.0;
+    final badgeTop = isCompact ? (xpBarH + 14) : (xpBarH + 18).clamp(108.0, 130.0);
     final availableBadgeH = screenH - badgeTop - 16;
     final fitBadgeScale = ((availableBadgeH - 16) / (3 * 124)).clamp(0.38, 1.0);
     final preferredBadgeScale = isCompact
