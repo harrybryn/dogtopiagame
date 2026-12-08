@@ -1,5 +1,7 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../services/audio_service.dart';
 import '../../services/cloud_save_service.dart';
 import '../world/settings_dialog.dart';
 import 'hover_scale.dart';
@@ -22,12 +24,80 @@ class _UsernameSetupOverlayState extends State<UsernameSetupOverlay>
     with SingleTickerProviderStateMixin {
   final TextEditingController _controller = TextEditingController();
   late final AnimationController _bobController;
+  final Random _rng = Random();
+  late List<String> _suggestedIgns;
   String? _errorText;
   bool _isChecking = false;
+
+  static const List<String> _ignPrefixes = [
+    'Paw',
+    'Pup',
+    'Bark',
+    'Luna',
+    'Sunny',
+    'Astro',
+    'Nova',
+    'Milo',
+    'Coco',
+    'Kai',
+    'Rex',
+    'Zoe',
+  ];
+
+  static const List<String> _ignSuffixes = [
+    'Hero',
+    'Ace',
+    'Star',
+    'Pug',
+    'Wolf',
+    'King',
+    'Dash',
+    'Pro',
+    'Fox',
+    'Lord',
+  ];
+
+  String _generateIgn() {
+    final prefix = _ignPrefixes[_rng.nextInt(_ignPrefixes.length)];
+    final suffix = _ignSuffixes[_rng.nextInt(_ignSuffixes.length)];
+    final num = _rng.nextInt(90) + 10;
+    final candidate = '$prefix$suffix$num';
+    if (candidate.length <= 12) return candidate;
+    return '$prefix$suffix'.substring(0, min(12, '$prefix$suffix'.length));
+  }
+
+  List<String> _generateSuggestions() {
+    final set = <String>{};
+    while (set.length < 3) {
+      set.add(_generateIgn());
+    }
+    return set.toList();
+  }
+
+  void _rollRandomIgn() {
+    SoundManager.instance.playClick();
+    final next = _generateIgn();
+    setState(() {
+      _controller.text = next;
+      _controller.selection = TextSelection.collapsed(offset: next.length);
+      _errorText = null;
+      _suggestedIgns = _generateSuggestions();
+    });
+  }
+
+  void _pickSuggestedIgn(String ign) {
+    SoundManager.instance.playClick();
+    setState(() {
+      _controller.text = ign;
+      _controller.selection = TextSelection.collapsed(offset: ign.length);
+      _errorText = null;
+    });
+  }
 
   @override
   void initState() {
     super.initState();
+    _suggestedIgns = _generateSuggestions();
     _bobController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
@@ -267,6 +337,18 @@ class _UsernameSetupOverlayState extends State<UsernameSetupOverlay>
                               contentPadding: EdgeInsets.symmetric(
                                   horizontal: 18,
                                   vertical: isCompact ? 10 : 14),
+                              prefixIcon: const SizedBox(width: 40),
+                              suffixIcon: Tooltip(
+                                message: 'Randomize IGN',
+                                child: IconButton(
+                                  onPressed: _isChecking ? null : _rollRandomIgn,
+                                  icon: const Icon(
+                                    Icons.casino_rounded,
+                                    color: Color(0xFFD97706),
+                                    size: 24,
+                                  ),
+                                ),
+                              ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(18),
                                 borderSide: const BorderSide(
@@ -278,6 +360,56 @@ class _UsernameSetupOverlayState extends State<UsernameSetupOverlay>
                                     color: Color(0xFF0F766E), width: 2.8),
                               ),
                             ),
+                          ),
+
+                          SizedBox(height: isCompact ? 8 : 10),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                'Suggested:',
+                                style: TextStyle(
+                                  color: const Color(0xFF78350F),
+                                  fontFamily: 'Fredoka',
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: isCompact ? 11.5 : 12.5,
+                                  decoration: TextDecoration.none,
+                                ),
+                              ),
+                              for (final ign in _suggestedIgns)
+                                HoverScale(
+                                  scale: 1.05,
+                                  onTap: _isChecking
+                                      ? null
+                                      : () => _pickSuggestedIgn(ign),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: const Color(0xFFD97706),
+                                        width: 1.4,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      ign,
+                                      style: TextStyle(
+                                        color: const Color(0xFF3B1404),
+                                        fontFamily: 'Lilita One',
+                                        fontSize: isCompact ? 11.5 : 12.5,
+                                        decoration: TextDecoration.none,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
 
                           if (_errorText != null) ...[
