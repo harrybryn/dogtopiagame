@@ -171,8 +171,8 @@ class _RankingDialogState extends State<RankingDialog> {
     required bool isCompact,
   }) {
     final badgeAsset = _badgeAssetForRank(entry.rank)!;
-    final avatarSize = isFirst ? (isCompact ? 50.0 : 64.0) : (isCompact ? 42.0 : 52.0);
-    final badgeSize = isFirst ? (isCompact ? 26.0 : 32.0) : (isCompact ? 22.0 : 28.0);
+    final avatarSize = isFirst ? (isCompact ? 40.0 : 64.0) : (isCompact ? 32.0 : 52.0);
+    final badgeSize = isFirst ? (isCompact ? 20.0 : 32.0) : (isCompact ? 17.0 : 28.0);
     final canViewIsland = !entry.isYou &&
         entry.userId.isNotEmpty &&
         entry.userId != 'local_player' &&
@@ -180,10 +180,10 @@ class _RankingDialogState extends State<RankingDialog> {
 
     return Expanded(
       child: Container(
-        margin: EdgeInsets.only(top: isFirst ? 0 : (isCompact ? 10 : 14)),
+        margin: EdgeInsets.only(top: isFirst ? 0 : (isCompact ? 6 : 14)),
         padding: EdgeInsets.symmetric(
-          horizontal: isCompact ? 6 : 10,
-          vertical: isCompact ? 6 : 10,
+          horizontal: isCompact ? 5 : 10,
+          vertical: isCompact ? 4 : 10,
         ),
         decoration: BoxDecoration(
           gradient: entry.isYou
@@ -244,7 +244,7 @@ class _RankingDialogState extends State<RankingDialog> {
                 ],
               ),
             ),
-            SizedBox(height: isCompact ? 4 : 6),
+            SizedBox(height: isCompact ? 2 : 6),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -257,7 +257,7 @@ class _RankingDialogState extends State<RankingDialog> {
                     style: TextStyle(
                       color: const Color(0xFF3B1404),
                       fontFamily: 'Lilita One',
-                      fontSize: isFirst ? (isCompact ? 12.5 : 14) : (isCompact ? 11.5 : 13),
+                      fontSize: isFirst ? (isCompact ? 11.0 : 14) : (isCompact ? 10.0 : 13),
                     ),
                   ),
                 ),
@@ -284,11 +284,27 @@ class _RankingDialogState extends State<RankingDialog> {
                 ],
               ],
             ),
-            const SizedBox(height: 3),
-            _buildLevelBadge(entry.level, compact: true),
-            if (canViewIsland) ...[
-              const SizedBox(height: 5),
-              _buildViewIslandButton(entry, compact: true),
+            SizedBox(height: isCompact ? 2 : 3),
+            if (isCompact)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _buildLevelBadge(entry.level, compact: true),
+                    if (canViewIsland) ...[
+                      const SizedBox(width: 4),
+                      _buildViewIslandButton(entry, compact: true),
+                    ],
+                  ],
+                ),
+              )
+            else ...[
+              _buildLevelBadge(entry.level, compact: true),
+              if (canViewIsland) ...[
+                const SizedBox(height: 5),
+                _buildViewIslandButton(entry, compact: true),
+              ],
             ],
           ],
         ),
@@ -341,6 +357,7 @@ class _RankingDialogState extends State<RankingDialog> {
   Widget _buildRankRow(
     GlobalLeaderboardEntry entry, {
     bool isPinnedSelf = false,
+    bool isCompact = false,
   }) {
     final canViewIsland = !entry.isYou &&
         entry.userId.isNotEmpty &&
@@ -348,7 +365,10 @@ class _RankingDialogState extends State<RankingDialog> {
         widget.onVisitFriend != null;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompact ? 10 : 14,
+        vertical: isCompact ? 5 : 8,
+      ),
       decoration: BoxDecoration(
         gradient: (entry.isYou || isPinnedSelf)
             ? const LinearGradient(
@@ -383,8 +403,8 @@ class _RankingDialogState extends State<RankingDialog> {
       child: Row(
         children: [
           Container(
-            width: 34,
-            height: 34,
+            width: isCompact ? 28 : 34,
+            height: isCompact ? 28 : 34,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: (entry.isYou || isPinnedSelf)
@@ -395,18 +415,22 @@ class _RankingDialogState extends State<RankingDialog> {
             child: Center(
               child: Text(
                 '${entry.rank}',
-                style: const TextStyle(
+                style: TextStyle(
                   color: Colors.white,
                   fontFamily: 'Lilita One',
-                  fontSize: 13.5,
+                  fontSize: isCompact ? 11.5 : 13.5,
                   fontWeight: FontWeight.w900,
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 10),
-          _buildAvatar(entry.username, entry.avatarUrl, size: 36),
-          const SizedBox(width: 10),
+          SizedBox(width: isCompact ? 8 : 10),
+          _buildAvatar(
+            entry.username,
+            entry.avatarUrl,
+            size: isCompact ? 30 : 36,
+          ),
+          SizedBox(width: isCompact ? 8 : 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -424,7 +448,7 @@ class _RankingDialogState extends State<RankingDialog> {
                               ? const Color(0xFF92400E)
                               : const Color(0xFF3B1404),
                           fontFamily: 'Lilita One',
-                          fontSize: 14,
+                          fontSize: isCompact ? 12.5 : 14,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -454,10 +478,10 @@ class _RankingDialogState extends State<RankingDialog> {
                 ),
                 Text(
                   '${entry.buildingsCount} Buildings Placed',
-                  style: const TextStyle(
-                    color: Color(0xFFB45309),
+                  style: TextStyle(
+                    color: const Color(0xFFB45309),
                     fontFamily: 'Fredoka',
-                    fontSize: 11,
+                    fontSize: isCompact ? 10 : 11,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -465,10 +489,10 @@ class _RankingDialogState extends State<RankingDialog> {
             ),
           ),
           const SizedBox(width: 8),
-          _buildLevelBadge(entry.level),
+          _buildLevelBadge(entry.level, compact: isCompact),
           if (canViewIsland) ...[
-            const SizedBox(width: 8),
-            _buildViewIslandButton(entry),
+            const SizedBox(width: 6),
+            _buildViewIslandButton(entry, compact: isCompact),
           ],
         ],
       ),
@@ -540,13 +564,19 @@ class _RankingDialogState extends State<RankingDialog> {
                               itemCount: rest.length,
                               separatorBuilder: (_, __) =>
                                   const SizedBox(height: 6),
-                              itemBuilder: (context, index) =>
-                                  _buildRankRow(rest[index]),
+                              itemBuilder: (context, index) => _buildRankRow(
+                                rest[index],
+                                isCompact: isCompact,
+                              ),
                             ),
                     ),
                     if (showPinnedFooter) ...[
-                      const SizedBox(height: 6),
-                      _buildRankRow(myEntry, isPinnedSelf: true),
+                      SizedBox(height: isCompact ? 4 : 6),
+                      _buildRankRow(
+                        myEntry,
+                        isPinnedSelf: true,
+                        isCompact: isCompact,
+                      ),
                     ],
                   ],
                 ),
