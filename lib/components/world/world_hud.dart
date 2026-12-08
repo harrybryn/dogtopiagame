@@ -687,7 +687,7 @@ class WorldHUD extends StatelessWidget {
   }
 
   Widget _buildXpBarWidget(double xpBarW, double xpBarH, double xpPercent) {
-    final double avatarSize = xpBarH * 0.57;
+    final double avatarSize = xpBarH * 0.585;
     final double levelBadgeSize = xpBarH * 0.36;
     final String displayName =
         game.hasUsername ? game.playerUsername : 'Keeper';
@@ -725,8 +725,8 @@ class WorldHUD extends StatelessWidget {
             ),
             // Profile Picture inside left circular frame
             Positioned(
-              left: xpBarW * 0.145 - avatarSize / 2,
-              top: xpBarH * 0.515 - avatarSize / 2,
+              left: xpBarW * 0.153 - avatarSize / 2,
+              top: xpBarH * 0.535 - avatarSize / 2,
               width: avatarSize,
               height: avatarSize,
               child: PlayerAvatarWidget(
@@ -826,10 +826,10 @@ class WorldHUD extends StatelessWidget {
             ),
             // XP Progress Bar inside bottom track
             Positioned(
-              left: xpBarW * 0.278,
-              right: xpBarW * 0.095,
-              top: xpBarH * 0.655,
-              bottom: xpBarH * 0.19,
+              left: xpBarW * 0.292,
+              right: xpBarW * 0.102,
+              top: xpBarH * 0.665,
+              bottom: xpBarH * 0.195,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(xpBarH * 0.10),
                 child: Stack(
