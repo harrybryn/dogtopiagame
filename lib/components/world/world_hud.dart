@@ -507,22 +507,28 @@ class WorldHUD extends StatelessWidget {
           right: 16,
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               if (onOpenIslands != null) ...[
-                KeyedSubtree(
-                  key: walkthroughKeys?[WalkthroughTargets.hudIslands],
-                  child: _buildBadgeButton(
-                    asset: 'assets/ui/IslandIcon.png',
-                    label: 'ISLANDS',
-                    textLeftPercent: 0.49,
-                    textTopPercent: 0.535,
-                    textWidthPercent: 0.56,
-                    fontSize: 15.0,
-                    tooltip: 'Explore World Islands (${game.currentIsland.name})',
-                    onTap: onOpenIslands!,
-                    badgeW: 118.0 * badgeScale,
-                    badgeH: 124.0 * badgeScale,
+                SizedBox(
+                  width: 152.0 * buildScale,
+                  child: Center(
+                    child: KeyedSubtree(
+                      key: walkthroughKeys?[WalkthroughTargets.hudIslands],
+                      child: _buildBadgeButton(
+                        asset: 'assets/ui/IslandIcon.png',
+                        label: 'ISLANDS',
+                        textLeftPercent: 0.49,
+                        textTopPercent: 0.535,
+                        textWidthPercent: 0.56,
+                        fontSize: 15.0,
+                        tooltip:
+                            'Explore World Islands (${game.currentIsland.name})',
+                        onTap: onOpenIslands!,
+                        badgeW: 118.0 * badgeScale,
+                        badgeH: 124.0 * badgeScale,
+                      ),
+                    ),
                   ),
                 ),
                 SizedBox(height: isCompact ? 6 : 10),
@@ -537,8 +543,8 @@ class WorldHUD extends StatelessWidget {
                       onTap: onOpenRanking,
                       tooltip: 'Global Leaderboards',
                       child: SizedBox(
-                        width: 108.0 * buildScale,
-                        height: 120.0 * buildScale,
+                        width: 134.0 * buildScale,
+                        height: 146.0 * buildScale,
                         child: Stack(
                           alignment: Alignment.center,
                           children: [
@@ -549,8 +555,8 @@ class WorldHUD extends StatelessWidget {
                                     ImageFilter.blur(sigmaX: 4, sigmaY: 4),
                                 child: Image.asset(
                                   'assets/ui/leaderboards.png',
-                                  width: 108.0 * buildScale,
-                                  height: 120.0 * buildScale,
+                                  width: 134.0 * buildScale,
+                                  height: 146.0 * buildScale,
                                   fit: BoxFit.contain,
                                   color: const Color(0x66000000),
                                   colorBlendMode: BlendMode.srcIn,
@@ -559,10 +565,36 @@ class WorldHUD extends StatelessWidget {
                             ),
                             Image.asset(
                               'assets/ui/leaderboards.png',
-                              width: 108.0 * buildScale,
-                              height: 120.0 * buildScale,
+                              width: 134.0 * buildScale,
+                              height: 146.0 * buildScale,
                               fit: BoxFit.contain,
                               filterQuality: FilterQuality.high,
+                            ),
+                            Positioned(
+                              top: (146.0 * buildScale) * 0.258 -
+                                  (11.5 * buildScale * 0.6),
+                              child: Text(
+                                'RANKS',
+                                style: TextStyle(
+                                  color: const Color(0xFF3B1404),
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 11.5 * buildScale,
+                                  fontFamily: 'Lilita One',
+                                  letterSpacing: 1.1,
+                                  shadows: const [
+                                    Shadow(
+                                      color: Color(0xE6FFFFFF),
+                                      offset: Offset(0, 1),
+                                      blurRadius: 1,
+                                    ),
+                                    Shadow(
+                                      color: Color(0x40000000),
+                                      offset: Offset(0, -0.5),
+                                      blurRadius: 1,
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -647,7 +679,7 @@ class WorldHUD extends StatelessWidget {
             // Leave the bottom-right corner free for the Build & Leaderboard buttons
             // so the action bar never sits underneath them.
             left: 12,
-            right: (isCompact ? 152.0 : (152.0 + 108.0 + 10.0)) * buildScale + 28,
+            right: (isCompact ? 152.0 : (152.0 + 134.0 + 10.0)) * buildScale + 28,
             child: Center(
               child: FittedBox(
                 fit: BoxFit.scaleDown,

@@ -29,7 +29,7 @@ class GenericModal extends StatelessWidget {
   Widget build(BuildContext context) {
     final screenSize = MediaQuery.sizeOf(context);
     final isCompact = screenSize.height < 520;
-    const double fixedMaxWidth = 760.0;
+    final double fixedMaxWidth = max(760.0, maxWidth);
     const double nativeAspect = 1402.0 / 1122.0;
 
     final maxAllowedW =
