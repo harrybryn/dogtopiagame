@@ -920,9 +920,14 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
         hab.dogs.isNotEmpty &&
         hab.readyToCollectCrystals &&
         hab.crystalsAccumulated > 0;
+    final claimableFood = hab.dogfoodAccumulated > 0
+        ? hab.dogfoodAccumulated
+        : (hab.isFactory && (hab.readyToCollectDogfood || hab.isBakingFinished)
+            ? (hab.bakingFoodAmount ?? 0)
+            : 0);
     final showFood = !widget.isVisitMode &&
-        hab.readyToCollectDogfood &&
-        hab.dogfoodAccumulated > 0;
+        (hab.readyToCollectDogfood || hab.isBakingFinished) &&
+        claimableFood > 0;
     if (!showCoins && !showCrystals && !showFood && breeding == null) {
       return const [];
     }
@@ -978,7 +983,7 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
           iconAsset: 'assets/ui/dogfood.png',
           iconTop: 14,
           iconSize: 26,
-          tooltip: 'Collect ${hab.dogfoodAccumulated} Kibble!',
+          tooltip: 'Collect $claimableFood Kibble!',
           onTap: () => widget.onCollectDogfood(hab.id),
         ),
     ];

@@ -1021,9 +1021,11 @@ class GameController extends ChangeNotifier {
       }
       if (h.isFactory) {
         // Dragon City Farm logic: Check if active baking finished
-        if (h.bakingEndsAt != null && !h.readyToCollectDogfood) {
-          if (now >= h.bakingEndsAt!) {
-            h.dogfoodAccumulated = h.bakingFoodAmount ?? 0;
+        if (h.bakingEndsAt != null && now >= h.bakingEndsAt!) {
+          final yieldAmt = h.bakingFoodAmount ?? 0;
+          if (!h.readyToCollectDogfood ||
+              (yieldAmt > 0 && h.dogfoodAccumulated <= 0)) {
+            h.dogfoodAccumulated = yieldAmt;
             h.readyToCollectDogfood = true;
             changed = true;
           }
