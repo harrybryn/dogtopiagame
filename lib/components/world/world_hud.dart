@@ -562,28 +562,33 @@ class WorldHUD extends StatelessWidget {
                               filterQuality: FilterQuality.high,
                             ),
                             Positioned(
-                              top: (124.0 * badgeScale) * 0.365 -
-                                  (12.0 * badgeScale * 0.65),
-                              child: Text(
-                                'RANKS',
-                                style: TextStyle(
-                                  color: const Color(0xFF3B1404),
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 12.0 * badgeScale,
-                                  fontFamily: 'Lilita One',
-                                  letterSpacing: 1.1,
-                                  shadows: const [
-                                    Shadow(
-                                      color: Color(0xE6FFFFFF),
-                                      offset: Offset(0, 1),
-                                      blurRadius: 1,
-                                    ),
-                                    Shadow(
-                                      color: Color(0x40000000),
-                                      offset: Offset(0, -0.5),
-                                      blurRadius: 1,
-                                    ),
-                                  ],
+                              left: 0,
+                              right: 0,
+                              top: (124.0 * badgeScale) * 0.265,
+                              height: (124.0 * badgeScale) * 0.145,
+                              child: Center(
+                                child: Text(
+                                  'RANKS',
+                                  style: TextStyle(
+                                    color: const Color(0xFF3B1404),
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 12.0 * badgeScale,
+                                    fontFamily: 'Lilita One',
+                                    letterSpacing: 1.1,
+                                    height: 1.0,
+                                    shadows: const [
+                                      Shadow(
+                                        color: Color(0xE6FFFFFF),
+                                        offset: Offset(0, 1),
+                                        blurRadius: 1,
+                                      ),
+                                      Shadow(
+                                        color: Color(0x40000000),
+                                        offset: Offset(0, -0.5),
+                                        blurRadius: 1,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
