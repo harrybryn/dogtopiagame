@@ -1034,7 +1034,8 @@ class _WorldViewPageState extends State<WorldViewPage>
                                     onOpenRanking: () {
                                       showDialog(
                                         context: context,
-                                        builder: (_) => const RankingDialog(),
+                                        builder: (_) =>
+                                            RankingDialog(game: widget.game),
                                       );
                                     },
                                     onOpenSettings: () {

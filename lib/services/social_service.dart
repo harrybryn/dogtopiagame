@@ -51,6 +51,26 @@ class PlayerSearchPreview {
   });
 }
 
+class GlobalLeaderboardEntry {
+  final int rank;
+  final String userId;
+  final String username;
+  final int level;
+  final int buildingsCount;
+  final String? avatarUrl;
+  final bool isYou;
+
+  const GlobalLeaderboardEntry({
+    required this.rank,
+    required this.userId,
+    required this.username,
+    required this.level,
+    required this.buildingsCount,
+    this.avatarUrl,
+    this.isYou = false,
+  });
+}
+
 class GiftInboxItem {
   final String id;
   final String senderId;
@@ -583,6 +603,75 @@ class SocialService {
         );
       }).toList();
     }
+  }
+
+  /// Fetches the global player leaderboard sorted by level and buildings count.
+  Future<List<GlobalLeaderboardEntry>> fetchGlobalLeaderboard(
+    GameController? game,
+  ) async {
+    final myId = _myId;
+    final myRawName = game?.playerUsername.trim() ?? '';
+    final myName = myRawName.isEmpty ? 'You' : myRawName;
+    final myUserMeta = CloudSaveService.instance.isAvailable
+        ? _client.auth.currentUser?.userMetadata
+        : null;
+    final myAvatarUrl =
+        (myUserMeta?['avatar_url'] ?? myUserMeta?['picture']) as String?;
+    final List<PlayerSearchPreview> players = [];
+
+    if (CloudSaveService.instance.isAvailable) {
+      try {
+        players.addAll(await searchPlayers(''));
+      } catch (e) {
+        debugPrint('SocialService.fetchGlobalLeaderboard error: $e');
+      }
+    }
+
+    final hasMe = myId != null && players.any((p) => p.userId == myId);
+    if (!hasMe && game != null) {
+      players.add(
+        PlayerSearchPreview(
+          userId: myId ?? 'local_player',
+          username: myName,
+          level: game.level,
+          buildingsCount: game.placedHabitats.length,
+          avatarUrl: myAvatarUrl,
+        ),
+      );
+    }
+
+    players.sort((a, b) {
+      final lvlCmp = b.level.compareTo(a.level);
+      if (lvlCmp != 0) return lvlCmp;
+      final bldCmp = b.buildingsCount.compareTo(a.buildingsCount);
+      if (bldCmp != 0) return bldCmp;
+      return a.username.toLowerCase().compareTo(b.username.toLowerCase());
+    });
+
+    return [
+      for (int i = 0; i < players.length; i++)
+        GlobalLeaderboardEntry(
+          rank: i + 1,
+          userId: players[i].userId,
+          username: players[i].username,
+          level: game != null &&
+                  (players[i].userId == myId ||
+                      players[i].userId == 'local_player')
+              ? game.level
+              : players[i].level,
+          buildingsCount: game != null &&
+                  (players[i].userId == myId ||
+                      players[i].userId == 'local_player')
+              ? game.placedHabitats.length
+              : players[i].buildingsCount,
+          avatarUrl: (players[i].userId == myId ||
+                  players[i].userId == 'local_player')
+              ? (myAvatarUrl ?? players[i].avatarUrl)
+              : players[i].avatarUrl,
+          isYou:
+              players[i].userId == myId || players[i].userId == 'local_player',
+        ),
+    ];
   }
 
   /// Fetches a player's island for visiting, even if not friends yet or

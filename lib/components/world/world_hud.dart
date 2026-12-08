@@ -527,59 +527,108 @@ class WorldHUD extends StatelessWidget {
                 ),
                 SizedBox(height: isCompact ? 6 : 10),
               ],
-              HoverScale(
-                key: walkthroughKeys?[WalkthroughTargets.hudBuild],
-            scale: 1.08,
-            onTap: onOpenBuild,
-            tooltip: 'Open Habitat & Building Store',
-            child: SizedBox(
-              width: 152.0 * buildScale,
-              height: 174.0 * buildScale,
-              child: Stack(
-                alignment: Alignment.center,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Transform.translate(
-                    offset: const Offset(0, 5),
-                    child: ImageFiltered(
-                      imageFilter: ImageFilter.blur(sigmaX: 4.5, sigmaY: 4.5),
-                      child: Image.asset(
-                        'assets/ui/shop.png',
-                        width: 152.0 * buildScale,
-                        height: 174.0 * buildScale,
-                        fit: BoxFit.contain,
-                        color: const Color(0x66000000),
-                        colorBlendMode: BlendMode.srcIn,
+                  if (selectedHab == null || !isCompact) ...[
+                    HoverScale(
+                      scale: 1.08,
+                      onTap: onOpenRanking,
+                      tooltip: 'Global Leaderboards',
+                      child: SizedBox(
+                        width: 108.0 * buildScale,
+                        height: 120.0 * buildScale,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Transform.translate(
+                              offset: const Offset(0, 4),
+                              child: ImageFiltered(
+                                imageFilter:
+                                    ImageFilter.blur(sigmaX: 4, sigmaY: 4),
+                                child: Image.asset(
+                                  'assets/ui/leaderboards.png',
+                                  width: 108.0 * buildScale,
+                                  height: 120.0 * buildScale,
+                                  fit: BoxFit.contain,
+                                  color: const Color(0x66000000),
+                                  colorBlendMode: BlendMode.srcIn,
+                                ),
+                              ),
+                            ),
+                            Image.asset(
+                              'assets/ui/leaderboards.png',
+                              width: 108.0 * buildScale,
+                              height: 120.0 * buildScale,
+                              fit: BoxFit.contain,
+                              filterQuality: FilterQuality.high,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  Image.asset(
-                    'assets/ui/shop.png',
-                    width: 152.0 * buildScale,
-                    height: 174.0 * buildScale,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.high,
-                  ),
-                  // "BUILD" carved title on the ivory bone sign
-                  Positioned(
-                    top: (174.0 * buildScale) * 0.725 - (13.5 * buildScale * 0.65),
-                    child: Text(
-                      'BUILD',
-                      style: TextStyle(
-                        color: Color(0xFF3B1404),
-                        fontWeight: FontWeight.w900,
-                        fontSize: 13.5 * buildScale,
-                        fontFamily: 'Lilita One',
-                        letterSpacing: 1.5,
-                        shadows: [
-                          Shadow(
-                            color: Color(0xE6FFFFFF),
-                            offset: Offset(0, 1),
-                            blurRadius: 1,
+                    SizedBox(width: isCompact ? 6 : 10),
+                  ],
+                  HoverScale(
+                    key: walkthroughKeys?[WalkthroughTargets.hudBuild],
+                    scale: 1.08,
+                    onTap: onOpenBuild,
+                    tooltip: 'Open Habitat & Building Store',
+                    child: SizedBox(
+                      width: 152.0 * buildScale,
+                      height: 174.0 * buildScale,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Transform.translate(
+                            offset: const Offset(0, 5),
+                            child: ImageFiltered(
+                              imageFilter:
+                                  ImageFilter.blur(sigmaX: 4.5, sigmaY: 4.5),
+                              child: Image.asset(
+                                'assets/ui/shop.png',
+                                width: 152.0 * buildScale,
+                                height: 174.0 * buildScale,
+                                fit: BoxFit.contain,
+                                color: const Color(0x66000000),
+                                colorBlendMode: BlendMode.srcIn,
+                              ),
+                            ),
                           ),
-                          Shadow(
-                            color: Color(0x40000000),
-                            offset: Offset(0, -0.5),
-                            blurRadius: 1,
+                          Image.asset(
+                            'assets/ui/shop.png',
+                            width: 152.0 * buildScale,
+                            height: 174.0 * buildScale,
+                            fit: BoxFit.contain,
+                            filterQuality: FilterQuality.high,
+                          ),
+                          // "BUILD" carved title on the ivory bone sign
+                          Positioned(
+                            top: (174.0 * buildScale) * 0.725 -
+                                (13.5 * buildScale * 0.65),
+                            child: Text(
+                              'BUILD',
+                              style: TextStyle(
+                                color: Color(0xFF3B1404),
+                                fontWeight: FontWeight.w900,
+                                fontSize: 13.5 * buildScale,
+                                fontFamily: 'Lilita One',
+                                letterSpacing: 1.5,
+                                shadows: [
+                                  Shadow(
+                                    color: Color(0xE6FFFFFF),
+                                    offset: Offset(0, 1),
+                                    blurRadius: 1,
+                                  ),
+                                  Shadow(
+                                    color: Color(0x40000000),
+                                    offset: Offset(0, -0.5),
+                                    blurRadius: 1,
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -587,8 +636,6 @@ class WorldHUD extends StatelessWidget {
                   ),
                 ],
               ),
-            ),
-          ),
             ],
           ),
         ),
@@ -597,10 +644,10 @@ class WorldHUD extends StatelessWidget {
         if (selectedHab != null && !selectedHab.underConstruction)
           Positioned(
             bottom: 16,
-            // Leave the bottom-right corner free for the Build button so the
-            // action bar never sits underneath it.
+            // Leave the bottom-right corner free for the Build & Leaderboard buttons
+            // so the action bar never sits underneath them.
             left: 12,
-            right: 152.0 * buildScale + 28,
+            right: (isCompact ? 152.0 : (152.0 + 108.0 + 10.0)) * buildScale + 28,
             child: Center(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
