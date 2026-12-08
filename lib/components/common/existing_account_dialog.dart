@@ -228,7 +228,7 @@ Future<bool> showBindEmptyGoogleAccountDialog(
 
   if (result == true) {
     if (game.hasUsername) {
-      await CloudSaveService.instance.saveNow(game);
+      await CloudSaveService.instance.saveNow(game, force: true);
     }
     return true;
   } else {

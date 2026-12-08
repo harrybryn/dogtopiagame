@@ -46,6 +46,7 @@ class CloudSaveService {
 
   bool _initialized = false;
   bool _isSyncing = false;
+  bool _blockAutoSave = false;
   bool _lastSyncWasSwitch = false;
   String? _lastError;
   ExistingCloudAccount? _pendingExistingAccount;
@@ -148,7 +149,7 @@ class CloudSaveService {
     _debounceTimer?.cancel();
     if (!_initialized) return;
     try {
-      await _client.auth.signOut();
+      await _client.auth.signOut(scope: SignOutScope.local);
     } catch (e) {
       debugPrint('CloudSaveService.signOut error: $e');
     }
@@ -182,6 +183,7 @@ class CloudSaveService {
         prevRefreshToken.isNotEmpty) {
       try {
         await _client.auth.setSession(prevRefreshToken);
+        _blockAutoSave = false;
       } catch (e) {
         debugPrint('CloudSaveService.restorePreviousSession error: $e');
       }
@@ -193,7 +195,11 @@ class CloudSaveService {
     GameController game, {
     Duration delay = const Duration(seconds: 2),
   }) {
-    if (!_initialized || !isSignedIn || !game.hasUsername || _isSyncing) {
+    if (!_initialized ||
+        !isSignedIn ||
+        !game.hasUsername ||
+        _isSyncing ||
+        _blockAutoSave) {
       return;
     }
     _debounceTimer?.cancel();
@@ -203,9 +209,16 @@ class CloudSaveService {
   }
 
   /// Immediately upserts the current [game] state into `public.player_saves`.
-  Future<bool> saveNow(GameController game) async {
-    if (!_initialized || !isSignedIn || !game.hasUsername || _isSyncing) {
+  Future<bool> saveNow(GameController game, {bool force = false}) async {
+    if (!_initialized ||
+        !isSignedIn ||
+        !game.hasUsername ||
+        _isSyncing ||
+        (_blockAutoSave && !force)) {
       return false;
+    }
+    if (force) {
+      _blockAutoSave = false;
     }
     _debounceTimer?.cancel();
     final user = currentUser;
@@ -287,8 +300,10 @@ class CloudSaveService {
     if (!_initialized) return CloudSyncStatus.notConfigured;
     final user = currentUser;
     if (user == null) return CloudSyncStatus.notSignedIn;
+    if (_isSyncing) return CloudSyncStatus.upToDate;
 
     _isSyncing = true;
+    _blockAutoSave = true;
     _lastError = null;
     _pendingExistingAccount = null;
     try {
@@ -315,8 +330,10 @@ class CloudSaveService {
       if (row == null || row['save_data'] == null) {
         _isSyncing = false;
         if (isSwitchFlow || isLoginFlow) {
+          _blockAutoSave = true;
           return CloudSyncStatus.noCloudAccountFound;
         }
+        _blockAutoSave = false;
         if (game.hasUsername) {
           final uploaded = await saveNow(game);
           return uploaded
@@ -330,6 +347,7 @@ class CloudSaveService {
       final cloudSavedAt = (cloudData['savedAt'] as num?)?.toInt() ?? 0;
 
       if (isConnectFlow) {
+        _blockAutoSave = true;
         _pendingExistingAccount = ExistingCloudAccount(
           email: user.email ?? 'Google Account',
           username: (row['username'] as String?) ?? 'Keeper',
@@ -342,6 +360,7 @@ class CloudSaveService {
 
       if (shouldPreferCloud || !game.hasUsername || cloudSavedAt > game.savedAt) {
         await prefs.remove(_prevRefreshTokenKey);
+        _blockAutoSave = false;
         game.loadFromJson(cloudData);
         await LocalSaveService.instance.saveNow(game);
         return CloudSyncStatus.loadedFromCloud;
@@ -350,6 +369,7 @@ class CloudSaveService {
       if (game.savedAt > cloudSavedAt) {
         await prefs.remove(_prevRefreshTokenKey);
         _isSyncing = false;
+        _blockAutoSave = false;
         final uploaded = await saveNow(game);
         return uploaded
             ? CloudSyncStatus.uploadedLocal
@@ -357,6 +377,7 @@ class CloudSaveService {
       }
 
       await prefs.remove(_prevRefreshTokenKey);
+      _blockAutoSave = false;
       return CloudSyncStatus.upToDate;
     } catch (e) {
       _lastError = e.toString();
@@ -370,6 +391,7 @@ class CloudSaveService {
   Future<void> confirmLoadExistingAccount(GameController game) async {
     final pending = _pendingExistingAccount;
     _pendingExistingAccount = null;
+    _blockAutoSave = false;
     if (pending == null) return;
     game.loadFromJson(pending.saveData);
     await LocalSaveService.instance.saveNow(game);
@@ -377,6 +399,7 @@ class CloudSaveService {
 
   Future<void> cancelExistingAccountSignIn() async {
     _pendingExistingAccount = null;
+    _blockAutoSave = false;
     await signOut();
   }
 
@@ -385,7 +408,7 @@ class CloudSaveService {
     if (!_initialized) return CloudSyncStatus.notConfigured;
     final user = currentUser;
     if (user == null) return CloudSyncStatus.notSignedIn;
-    if (_isSyncing) return CloudSyncStatus.upToDate;
+    if (_isSyncing || _blockAutoSave) return CloudSyncStatus.upToDate;
 
     _isSyncing = true;
     _lastError = null;
