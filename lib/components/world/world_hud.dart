@@ -693,9 +693,9 @@ class WorldHUD extends StatelessWidget {
         game.hasUsername ? game.playerUsername : 'Keeper';
     return HoverScale(
       scale: 1.04,
-      onTap: onOpenProgress,
+      onTap: onOpenSettings,
       tooltip:
-          '$displayName · Level ${game.level} (${game.xp}/${game.maxXp} XP) · Tap for Milestone Rewards',
+          '$displayName · Level ${game.level} (${game.xp}/${game.maxXp} XP) · Tap for Profile & Settings',
       child: SizedBox(
         width: xpBarW,
         height: xpBarH,
