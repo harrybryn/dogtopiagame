@@ -349,6 +349,46 @@ class GameController extends ChangeNotifier {
     };
   }
 
+  /// Removes duplicate Water Stations (max 1 per island) and duplicate
+  /// Breeding Dens (max 1 globally) from existing player saves.
+  void _sanitizeUniqueBuildings() {
+    final waterIslandsSeen = <String>{};
+    bool breedingDenSeen = false;
+
+    // Prefer keeping completed (non-underConstruction) or active breeding dens first.
+    final sorted = List<HabitatModel>.from(_placedHabitats)
+      ..sort((a, b) {
+        final aBusyDen = a.habitatId == 'breeding-den' &&
+            _activeBreedingByIsland.containsKey(a.islandId);
+        final bBusyDen = b.habitatId == 'breeding-den' &&
+            _activeBreedingByIsland.containsKey(b.islandId);
+        if (aBusyDen != bBusyDen) return aBusyDen ? -1 : 1;
+        if (a.underConstruction != b.underConstruction) {
+          return a.underConstruction ? 1 : -1;
+        }
+        return 0;
+      });
+
+    final keepIds = <String>{};
+    for (final h in sorted) {
+      if (h.habitatId == 'water-station') {
+        if (!waterIslandsSeen.add(h.islandId)) continue;
+      } else if (h.habitatId == 'breeding-den') {
+        if (breedingDenSeen) continue;
+        breedingDenSeen = true;
+      }
+      keepIds.add(h.id);
+    }
+
+    if (keepIds.length != _placedHabitats.length) {
+      _placedHabitats =
+          _placedHabitats.where((h) => keepIds.contains(h.id)).toList();
+      if (_selectedHabitatId != null && !keepIds.contains(_selectedHabitatId)) {
+        _selectedHabitatId = null;
+      }
+    }
+  }
+
   void loadFromJson(Map<String, dynamic> json) {
     _playerUsername = (json['playerUsername'] as String? ?? '').trim();
     _savedAt = (json['savedAt'] as num?)?.toInt() ?? 0;
@@ -467,6 +507,7 @@ class GameController extends ChangeNotifier {
           .map((h) => HabitatModel.fromJson(Map<String, dynamic>.from(h as Map)))
           .toList();
     }
+    _sanitizeUniqueBuildings();
 
     _obstaclesByIsland = {};
     final rawObsByIsland = json['obstaclesByIsland'] as Map<String, dynamic>?;
