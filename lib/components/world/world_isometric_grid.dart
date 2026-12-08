@@ -1562,15 +1562,13 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
     final isClearing = obs.isClearing;
 
     final nowMs = DateTime.now().millisecondsSinceEpoch;
-    final remainingSeconds = isClearing
-        ? max(0, (((obs.clearingEndsAt ?? 0) - nowMs) / 1000).ceil())
-            .clamp(0, max(1, obs.clearDuration))
+    final int remainingSeconds = isClearing
+        ? max<int>(0, (((obs.clearingEndsAt ?? 0) - nowMs) / 1000).ceil())
+            .clamp(0, max<int>(1, obs.clearDuration))
+            .toInt()
         : 0;
     final isClearingFinished =
         isClearing && (obs.clearingEndsAt ?? 0) <= nowMs;
-    final progress = isClearing
-        ? (1.0 - (remainingSeconds / max(1, obs.clearDuration))).clamp(0.0, 1.0)
-        : 0.0;
 
     final isLockedLot =
         (obs.col < 13 && obs.row < 11 && !widget.isLot1Unlocked) ||
