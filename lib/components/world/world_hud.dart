@@ -571,7 +571,7 @@ class WorldHUD extends StatelessWidget {
                               filterQuality: FilterQuality.high,
                             ),
                             Positioned(
-                              top: (174.0 * buildScale) * 0.33 -
+                              top: (174.0 * buildScale) * 0.365 -
                                   (14.5 * buildScale * 0.65),
                               child: Text(
                                 'RANKS',
