@@ -286,8 +286,20 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
         orElse: () =>
             HabitatModel(id: '', habitatId: '', name: '', col: 11, row: 9),
       );
-      _ghostCol = movingHab.col;
-      _ghostRow = movingHab.row;
+      if (movingHab.id.isNotEmpty &&
+          _isFootprintValid(
+            movingHab.col,
+            movingHab.row,
+            movingHab.sizeW,
+            movingHab.sizeH,
+          )) {
+        _ghostCol = movingHab.col;
+        _ghostRow = movingHab.row;
+      } else {
+        final best = _findBestOpenSpot(movingHab.sizeW, movingHab.sizeH);
+        _ghostCol = best?.c ?? movingHab.col;
+        _ghostRow = best?.r ?? movingHab.row;
+      }
     } else if (widget.placingItem != null) {
       final item = widget.placingItem!;
       final best = _findBestOpenSpot(item.sizeW, item.sizeH);

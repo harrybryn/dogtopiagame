@@ -76,6 +76,8 @@ class _WorldViewPageState extends State<WorldViewPage>
 
   HabitatCatalogItem? _placingItem;
   String? _movingHabitatId;
+  HabitatModel? _movingCrossIslandHab;
+  String? _movingFromIslandId;
 
   // Habitat selection mode for Dog Adoption or Transfer
   DogCatalogItem? _adoptingDogItem;
@@ -333,7 +335,51 @@ class _WorldViewPageState extends State<WorldViewPage>
   }
 
   void _startMoving(HabitatModel hab) {
+    if (widget.game.isBreedingDenBusy(hab)) {
+      _showLotToast(
+        message:
+            'Finish or claim active breeding before moving the Breeding Den!',
+        isError: true,
+      );
+      return;
+    }
     setState(() {
+      _movingHabitatId = hab.id;
+      _movingCrossIslandHab = null;
+      _movingFromIslandId = null;
+      _placingItem = null;
+      _adoptingDogItem = null;
+      _transferringDog = null;
+      _transferFromHabitatId = null;
+    });
+    widget.game.setGridVisible(true);
+  }
+
+  void _startMovingToIsland(HabitatModel hab, String targetIslandId) {
+    if (widget.game.isBreedingDenBusy(hab)) {
+      _showLotToast(
+        message:
+            'Finish or claim active breeding before moving the Breeding Den!',
+        isError: true,
+      );
+      return;
+    }
+    if (hab.habitatId == 'breeding-den' &&
+        widget.game.placedHabitats.any(
+          (h) => h.islandId == targetIslandId && h.habitatId == 'breeding-den',
+        )) {
+      final targetName = IslandCatalog.findById(targetIslandId).name;
+      _showLotToast(
+        message: '$targetName already has a Breeding Den (max 1 per island)!',
+        isError: true,
+      );
+      return;
+    }
+    final fromIsland = hab.islandId;
+    widget.game.switchIsland(targetIslandId);
+    setState(() {
+      _movingFromIslandId = fromIsland;
+      _movingCrossIslandHab = hab;
       _movingHabitatId = hab.id;
       _placingItem = null;
       _adoptingDogItem = null;
@@ -346,6 +392,30 @@ class _WorldViewPageState extends State<WorldViewPage>
   void _confirmPlacement(int col, int row) {
     if (_placingItem != null) {
       widget.game.placeHabitat(_placingItem!, col, row);
+    } else if (_movingCrossIslandHab != null) {
+      final err = widget.game.moveItemToIsland(
+        _movingCrossIslandHab!.id,
+        widget.game.currentIslandId,
+        col: col,
+        row: row,
+      );
+      if (err != null) {
+        _showLotToast(message: err, isError: true);
+      } else {
+        _showLotToast(
+          message:
+              '${_movingCrossIslandHab!.name} moved to ${widget.game.currentIsland.name}!',
+          isError: false,
+        );
+      }
+      setState(() {
+        _placingItem = null;
+        _movingHabitatId = null;
+        _movingCrossIslandHab = null;
+        _movingFromIslandId = null;
+      });
+      widget.game.setGridVisible(false);
+      return;
     } else if (_movingHabitatId != null) {
       widget.game.moveHabitat(_movingHabitatId!, col, row);
     }
@@ -353,10 +423,17 @@ class _WorldViewPageState extends State<WorldViewPage>
   }
 
   void _cancelPlacement() {
+    final restoreIsland = _movingFromIslandId;
     setState(() {
       _placingItem = null;
       _movingHabitatId = null;
+      _movingCrossIslandHab = null;
+      _movingFromIslandId = null;
     });
+    if (restoreIsland != null &&
+        widget.game.currentIslandId != restoreIsland) {
+      widget.game.switchIsland(restoreIsland);
+    }
     widget.game.setGridVisible(false);
   }
 
@@ -657,9 +734,23 @@ class _WorldViewPageState extends State<WorldViewPage>
                                                 width: worldWidth,
                                                 height: worldHeight,
                                                 child: WorldIsometricGrid(
-                                                  habitats: widget
-                                                      .game
-                                                      .currentIslandHabitats,
+                                                  habitats: [
+                                                    ...widget
+                                                        .game
+                                                        .currentIslandHabitats,
+                                                    if (_movingCrossIslandHab !=
+                                                            null &&
+                                                        !widget
+                                                            .game
+                                                            .currentIslandHabitats
+                                                            .any(
+                                                              (h) =>
+                                                                  h.id ==
+                                                                  _movingCrossIslandHab!
+                                                                      .id,
+                                                            ))
+                                                      _movingCrossIslandHab!,
+                                                  ],
                                                   surfaceAsset: widget
                                                       .game
                                                       .currentIsland
@@ -987,6 +1078,7 @@ class _WorldViewPageState extends State<WorldViewPage>
                                     },
                                     onStartMoveHabitat: (hab) =>
                                         _startMoving(hab),
+                                    onStartMoveToIsland: _startMovingToIsland,
                                     onOpenHabitatInfo: (hab) {
                                       showDialog(
                                         context: context,

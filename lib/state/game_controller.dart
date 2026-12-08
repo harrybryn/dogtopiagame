@@ -1652,9 +1652,19 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool isBreedingDenBusy(HabitatModel hab) {
+    if (hab.habitatId != 'breeding-den') return false;
+    return hab.dogs.isNotEmpty || _activeBreedingByIsland[hab.islandId] != null;
+  }
+
   /// Moves a generic item (facility or decor) to another unlocked island.
   /// Returns `null` on success, or an error message if blocked.
-  String? moveItemToIsland(String habitatId, String targetIslandId) {
+  String? moveItemToIsland(
+    String habitatId,
+    String targetIslandId, {
+    int? col,
+    int? row,
+  }) {
     final hab = _placedHabitats.firstWhere(
       (h) => h.id == habitatId,
       orElse: () =>
@@ -1672,8 +1682,8 @@ class GameController extends ChangeNotifier {
     }
     final targetIsland = IslandCatalog.findById(targetIslandId);
     if (hab.habitatId == 'breeding-den') {
-      if (_activeBreedingByIsland[hab.islandId] != null) {
-        return 'Finish or claim active breeding before moving this Breeding Den.';
+      if (isBreedingDenBusy(hab)) {
+        return 'Finish or claim active breeding before moving the Breeding Den.';
       }
       final targetHasDen = _placedHabitats.any(
         (h) => h.islandId == targetIslandId && h.habitatId == 'breeding-den',
@@ -1683,7 +1693,9 @@ class GameController extends ChangeNotifier {
       }
     }
 
-    final spot = _findOpenSpotForIsland(targetIslandId, hab.sizeW, hab.sizeH);
+    final spot = (col != null && row != null)
+        ? (c: col, r: row)
+        : _findOpenSpotForIsland(targetIslandId, hab.sizeW, hab.sizeH);
     if (spot == null) {
       return 'No open space on ${targetIsland.name}!';
     }
