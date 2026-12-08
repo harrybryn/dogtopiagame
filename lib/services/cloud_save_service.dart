@@ -58,6 +58,15 @@ class CloudSaveService {
   String? get lastError => _lastError;
   ExistingCloudAccount? get pendingExistingAccount => _pendingExistingAccount;
 
+  /// True on desktop platforms where Google OAuth completes synchronously
+  /// via the local loopback server before [signInWithGoogle] returns.
+  /// False on Mobile/Web where OAuth completes asynchronously via redirect/deep link.
+  bool get isSynchronousOAuth =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.macOS ||
+          defaultTargetPlatform == TargetPlatform.linux);
+
   SupabaseClient get _client => Supabase.instance.client;
 
   User? get currentUser => _initialized ? _client.auth.currentUser : null;

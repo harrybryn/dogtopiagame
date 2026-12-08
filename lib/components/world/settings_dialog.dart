@@ -67,7 +67,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
       switchAccount: selectAccount,
     );
     if (!mounted) return;
-    if (ok && CloudSaveService.instance.isSignedIn) {
+    if (ok &&
+        CloudSaveService.instance.isSynchronousOAuth &&
+        CloudSaveService.instance.isSignedIn) {
       final status = await CloudSaveService.instance.syncOnLogin(
         widget.game,
         preferCloud: preferCloud,
@@ -145,7 +147,12 @@ class _SettingsDialogState extends State<SettingsDialog> {
     } else {
       setState(() {
         _isCloudBusy = false;
-        if (previousUserId != null && CloudSaveService.instance.isSignedIn) {
+        if (ok && !CloudSaveService.instance.isSynchronousOAuth) {
+          _cloudStatusNote = selectAccount
+              ? 'Finish choosing your Google account in the browser to switch.'
+              : 'Finish sign-in in the browser to complete.';
+        } else if (previousUserId != null &&
+            CloudSaveService.instance.isSignedIn) {
           _cloudStatusNote =
               'Account switch was cancelled. Still signed in.';
         } else {
