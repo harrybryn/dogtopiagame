@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../config/supabase_config.dart';
 import '../../state/game_controller.dart';
 import '../../services/audio_service.dart';
@@ -9,6 +11,7 @@ import '../../services/local_save_service.dart';
 import '../common/existing_account_dialog.dart';
 import '../common/generic_modal.dart';
 import '../common/hover_scale.dart';
+import '../common/player_avatar_widget.dart';
 
 class SettingsDialog extends StatefulWidget {
   final GameController game;
@@ -438,6 +441,55 @@ class _SettingsDialogState extends State<SettingsDialog> {
     }
   }
 
+  Future<void> _pickAndUploadAvatar({VoidCallback? onUpdated}) async {
+    SoundManager.instance.playClick();
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 160,
+        maxHeight: 160,
+        imageQuality: 75,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      if (bytes.isEmpty) return;
+      final ext = picked.name.toLowerCase().endsWith('.png') ? 'png' : 'jpeg';
+      final dataUri = 'data:image/$ext;base64,${base64Encode(bytes)}';
+      widget.game.setPlayerAvatar(dataUri);
+      await LocalSaveService.instance.saveNow(widget.game);
+      if (CloudSaveService.instance.isSignedIn) {
+        await CloudSaveService.instance.saveNow(widget.game);
+      }
+      if (mounted) {
+        setState(() {
+          _cloudStatusNote = 'Profile picture updated!';
+        });
+      }
+      onUpdated?.call();
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _cloudStatusNote = 'Could not load selected image.';
+        });
+      }
+    }
+  }
+
+  Future<void> _removeAvatar({VoidCallback? onUpdated}) async {
+    widget.game.setPlayerAvatar('');
+    await LocalSaveService.instance.saveNow(widget.game);
+    if (CloudSaveService.instance.isSignedIn) {
+      await CloudSaveService.instance.saveNow(widget.game);
+    }
+    if (mounted) {
+      setState(() {
+        _cloudStatusNote = 'Profile picture removed.';
+      });
+    }
+    onUpdated?.call();
+  }
+
   void _openEditUsernameDialog() {
     final controller =
         TextEditingController(text: widget.game.playerUsername);
@@ -453,7 +505,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
             side: const BorderSide(color: Color(0xFFFBBF24), width: 2),
           ),
           title: const Text(
-            'CHANGE USERNAME',
+            'EDIT PROFILE',
             style: TextStyle(
               color: Color(0xFFFEF08A),
               fontFamily: 'Lilita One',
@@ -464,6 +516,68 @@ class _SettingsDialogState extends State<SettingsDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Row(
+                children: [
+                  PlayerAvatarWidget(
+                    avatarUrl: widget.game.playerAvatarUrl,
+                    username: widget.game.hasUsername
+                        ? widget.game.playerUsername
+                        : 'Keeper',
+                    size: 52,
+                    borderColor: const Color(0xFFFBBF24),
+                    borderWidth: 2,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        ElevatedButton.icon(
+                          onPressed: () => _pickAndUploadAvatar(
+                            onUpdated: () {
+                              if (ctx.mounted) setDialogState(() {});
+                            },
+                          ),
+                          icon: const Icon(Icons.photo_camera_rounded, size: 15),
+                          label: const Text(
+                            'UPLOAD PHOTO',
+                            style: TextStyle(
+                              fontFamily: 'Lilita One',
+                              fontSize: 11.5,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFD97706),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                          ),
+                        ),
+                        if (widget.game.playerAvatarUrl.isNotEmpty)
+                          TextButton(
+                            onPressed: () => _removeAvatar(
+                              onUpdated: () {
+                                if (ctx.mounted) setDialogState(() {});
+                              },
+                            ),
+                            child: const Text(
+                              'REMOVE',
+                              style: TextStyle(
+                                color: Color(0xFFFCA5A5),
+                                fontFamily: 'Lilita One',
+                                fontSize: 11,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
               TextField(
                 controller: controller,
                 autofocus: true,
@@ -803,21 +917,66 @@ class _SettingsDialogState extends State<SettingsDialog> {
               builder: (context, constraints) {
                 final stackActions = compact || constraints.maxWidth < 360;
 
-                final avatar = Container(
-                  width: compact ? 30 : 38,
-                  height: compact ? 30 : 38,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFFDE047), Color(0xFFD97706)],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
-                    border:
-                        Border.all(color: const Color(0xFF78350F), width: 1.8),
+                final avatarSize = compact ? 34.0 : 42.0;
+                final avatar = HoverScale(
+                  scale: 1.08,
+                  onTap: () => _pickAndUploadAvatar(),
+                  tooltip: 'Upload or change profile picture',
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      widget.game.playerAvatarUrl.isNotEmpty
+                          ? PlayerAvatarWidget(
+                              avatarUrl: widget.game.playerAvatarUrl,
+                              username: name,
+                              size: avatarSize,
+                              borderColor: const Color(0xFF78350F),
+                              borderWidth: 1.8,
+                            )
+                          : Container(
+                              width: avatarSize,
+                              height: avatarSize,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFFFDE047),
+                                    Color(0xFFD97706),
+                                  ],
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                ),
+                                border: Border.all(
+                                  color: const Color(0xFF78350F),
+                                  width: 1.8,
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.pets_rounded,
+                                color: const Color(0xFF3B1404),
+                                size: compact ? 16 : 20,
+                              ),
+                            ),
+                      Positioned(
+                        right: -2,
+                        bottom: -2,
+                        child: Container(
+                          width: 16,
+                          height: 16,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFD97706),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 1.2),
+                          ),
+                          child: const Icon(
+                            Icons.camera_alt_rounded,
+                            color: Colors.white,
+                            size: 9.5,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  child: Icon(Icons.pets_rounded,
-                      color: const Color(0xFF3B1404), size: compact ? 16 : 20),
                 );
 
                 final identity = Column(

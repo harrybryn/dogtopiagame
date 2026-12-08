@@ -615,8 +615,9 @@ class SocialService {
     final myUserMeta = CloudSaveService.instance.isAvailable
         ? _client.auth.currentUser?.userMetadata
         : null;
-    final myAvatarUrl =
-        (myUserMeta?['avatar_url'] ?? myUserMeta?['picture']) as String?;
+    final myAvatarUrl = (game != null && game.playerAvatarUrl.isNotEmpty)
+        ? game.playerAvatarUrl
+        : (myUserMeta?['avatar_url'] ?? myUserMeta?['picture']) as String?;
     final List<PlayerSearchPreview> players = [];
 
     if (CloudSaveService.instance.isAvailable) {

@@ -5,6 +5,7 @@ import '../../services/social_service.dart';
 import '../../state/game_controller.dart';
 import '../common/generic_modal.dart';
 import '../common/hover_scale.dart';
+import '../common/player_avatar_widget.dart';
 
 class RankingDialog extends StatefulWidget {
   final GameController? game;
@@ -86,37 +87,12 @@ class _RankingDialogState extends State<RankingDialog> {
     Color borderColor = const Color(0xFFF59E0B),
     double borderWidth = 2.0,
   }) {
-    final initial =
-        username.trim().isNotEmpty ? username.trim()[0].toUpperCase() : 'K';
-    final fallback = Center(
-      child: Text(
-        initial,
-        style: TextStyle(
-          color: const Color(0xFFFEF08A),
-          fontFamily: 'Lilita One',
-          fontSize: size * 0.42,
-        ),
-      ),
-    );
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: borderColor, width: borderWidth),
-        color: const Color(0xFF381503),
-      ),
-      child: avatarUrl != null && avatarUrl.isNotEmpty
-          ? ClipOval(
-              child: Image.network(
-                avatarUrl,
-                width: size,
-                height: size,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => fallback,
-              ),
-            )
-          : fallback,
+    return PlayerAvatarWidget(
+      avatarUrl: avatarUrl,
+      username: username,
+      size: size,
+      borderColor: borderColor,
+      borderWidth: borderWidth,
     );
   }
 

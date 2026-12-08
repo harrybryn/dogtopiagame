@@ -19,6 +19,7 @@ import '../services/audio_service.dart';
 class GameController extends ChangeNotifier {
   // Player profile & persistence metadata
   String _playerUsername = '';
+  String _playerAvatarUrl = '';
   int _savedAt = 0;
 
   // Currencies
@@ -142,6 +143,7 @@ class GameController extends ChangeNotifier {
 
   // Getters
   String get playerUsername => _playerUsername;
+  String get playerAvatarUrl => _playerAvatarUrl;
   bool get hasUsername => _playerUsername.trim().isNotEmpty;
   int get savedAt => _savedAt;
   int get coins => _coins;
@@ -289,11 +291,18 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setPlayerAvatar(String url) {
+    _playerAvatarUrl = url.trim();
+    SoundManager.instance.playClick();
+    notifyListeners();
+  }
+
   Map<String, dynamic> toJson() {
     _savedAt = DateTime.now().millisecondsSinceEpoch;
     return {
       'schemaVersion': 1,
       'playerUsername': _playerUsername,
+      'avatarUrl': _playerAvatarUrl,
       'savedAt': _savedAt,
       'coins': _coins,
       'crystals': _crystals,
@@ -391,6 +400,7 @@ class GameController extends ChangeNotifier {
 
   void loadFromJson(Map<String, dynamic> json) {
     _playerUsername = (json['playerUsername'] as String? ?? '').trim();
+    _playerAvatarUrl = (json['avatarUrl'] as String? ?? '').trim();
     _savedAt = (json['savedAt'] as num?)?.toInt() ?? 0;
     _coins = (json['coins'] as num?)?.toInt() ?? 5000;
     _crystals = (json['crystals'] as num?)?.toInt() ?? 25;

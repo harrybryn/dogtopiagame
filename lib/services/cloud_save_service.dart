@@ -236,11 +236,15 @@ class CloudSaveService {
     _lastError = null;
     try {
       final payload = game.toJson();
-      final avatarUrl = (user.userMetadata?['avatar_url'] ??
-              user.userMetadata?['picture'])
-          ?.toString();
-      if (avatarUrl != null && avatarUrl.isNotEmpty) {
-        payload['avatarUrl'] = avatarUrl;
+      if (game.playerAvatarUrl.isNotEmpty) {
+        payload['avatarUrl'] = game.playerAvatarUrl;
+      } else {
+        final avatarUrl = (user.userMetadata?['avatar_url'] ??
+                user.userMetadata?['picture'])
+            ?.toString();
+        if (avatarUrl != null && avatarUrl.isNotEmpty) {
+          payload['avatarUrl'] = avatarUrl;
+        }
       }
       await _client.from(_tableName).upsert(
         {

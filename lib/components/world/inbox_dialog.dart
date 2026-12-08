@@ -6,6 +6,7 @@ import '../../services/update_notice_service.dart';
 import '../../state/game_controller.dart';
 import '../common/generic_modal.dart';
 import '../common/hover_scale.dart';
+import '../common/player_avatar_widget.dart';
 import 'update_notice_modal.dart';
 
 class InboxDialog extends StatefulWidget {
@@ -117,37 +118,12 @@ class _InboxDialogState extends State<InboxDialog> {
   }
 
   Widget _buildAvatar(String username, String? avatarUrl) {
-    final initial =
-        username.trim().isNotEmpty ? username.trim()[0].toUpperCase() : 'K';
-    final fallback = Center(
-      child: Text(
-        initial,
-        style: const TextStyle(
-          color: Color(0xFFFEF08A),
-          fontFamily: 'Lilita One',
-          fontSize: 16,
-        ),
-      ),
-    );
-    return Container(
-      width: 38,
-      height: 38,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: const Color(0xFFF59E0B), width: 2),
-        color: const Color(0xFF381503),
-      ),
-      child: avatarUrl != null && avatarUrl.isNotEmpty
-          ? ClipOval(
-              child: Image.network(
-                avatarUrl,
-                width: 38,
-                height: 38,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => fallback,
-              ),
-            )
-          : fallback,
+    return PlayerAvatarWidget(
+      avatarUrl: avatarUrl,
+      username: username,
+      size: 38,
+      borderColor: const Color(0xFFF59E0B),
+      borderWidth: 2,
     );
   }
 

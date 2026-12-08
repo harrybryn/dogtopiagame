@@ -8,6 +8,7 @@ import '../../services/social_service.dart';
 import '../../state/game_controller.dart';
 import '../common/generic_modal.dart';
 import '../common/hover_scale.dart';
+import '../common/player_avatar_widget.dart';
 
 class SocialDialog extends StatefulWidget {
   final GameController? game;
@@ -652,41 +653,14 @@ class _SocialDialogState extends State<SocialDialog> {
     double size = 40,
     bool? isOnline,
   }) {
-    final initial = username.trim().isNotEmpty
-        ? username.trim()[0].toUpperCase()
-        : 'K';
-    final fallback = Center(
-      child: Text(
-        initial,
-        style: const TextStyle(
-          color: Color(0xFFFEF08A),
-          fontFamily: 'Lilita One',
-          fontSize: 17,
-        ),
-      ),
-    );
-
     return Stack(
       children: [
-        Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: const Color(0xFFF59E0B), width: 2),
-            color: const Color(0xFF381503),
-          ),
-          child: avatarUrl != null && avatarUrl.isNotEmpty
-              ? ClipOval(
-                  child: Image.network(
-                    avatarUrl,
-                    width: size,
-                    height: size,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => fallback,
-                  ),
-                )
-              : fallback,
+        PlayerAvatarWidget(
+          avatarUrl: avatarUrl,
+          username: username,
+          size: size,
+          borderColor: const Color(0xFFF59E0B),
+          borderWidth: 2,
         ),
         if (isOnline != null)
           Positioned(

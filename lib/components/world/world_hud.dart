@@ -6,6 +6,7 @@ import '../../models/habitat_catalog.dart';
 import '../../models/dog_model.dart';
 import '../../models/dog_evolution.dart';
 import '../common/hover_scale.dart';
+import '../common/player_avatar_widget.dart';
 import '../../models/walkthrough_step.dart';
 import '../../models/island_model.dart';
 import '../../models/story_model.dart';
@@ -322,9 +323,9 @@ class WorldHUD extends StatelessWidget {
     // Shrink the top bar a little on short windows so the side badges keep room.
     final heightScale = (screenH / 620).clamp(0.72, 1.0);
     final xpBarH = isCompact
-        ? ((screenW < 400 ? 44.0 : 52.0) * heightScale).clamp(38.0, 52.0)
-        : (78.0 * scale * heightScale).clamp(52.0, 78.0);
-    final xpBarW = xpBarH * (866.0 / 288.0);
+        ? ((screenW < 400 ? 54.0 : 62.0) * heightScale).clamp(46.0, 62.0)
+        : (84.0 * scale * heightScale).clamp(58.0, 84.0);
+    final xpBarW = xpBarH * (3136.0 / 1068.0);
 
     final pillW = isCompact
         ? 112.0
@@ -359,23 +360,13 @@ class WorldHUD extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // ── 1. LEVEL & XP BAR + USERNAME BESIDE LEVEL ──
+              // ── 1. PROFILE, LEVEL, USERNAME & XP BAR ──
               Flexible(
                 flex: isCompact ? 5 : 0,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      _buildXpBarWidget(xpBarW, xpBarH, xpPercent),
-                      if (game.hasUsername && (!isCompact || screenW >= 540)) ...[
-                        SizedBox(width: isCompact ? 8 : 10),
-                        _buildUsernamePlaqueWidget(isCompact: isCompact),
-                      ],
-                    ],
-                  ),
+                  child: _buildXpBarWidget(xpBarW, xpBarH, xpPercent),
                 ),
               ),
               SizedBox(width: isCompact ? 8 : 12),
@@ -696,12 +687,15 @@ class WorldHUD extends StatelessWidget {
   }
 
   Widget _buildXpBarWidget(double xpBarW, double xpBarH, double xpPercent) {
-    final double circleSize = (xpBarH * (60.0 / 114.0)).clamp(28.0, 60.0);
+    final double avatarSize = xpBarH * 0.57;
+    final double levelBadgeSize = xpBarH * 0.36;
+    final String displayName =
+        game.hasUsername ? game.playerUsername : 'Keeper';
     return HoverScale(
       scale: 1.04,
       onTap: onOpenProgress,
       tooltip:
-          'Level ${game.level} (${game.xp}/${game.maxXp} XP) · Tap for Milestone Rewards',
+          '$displayName · Level ${game.level} (${game.xp}/${game.maxXp} XP) · Tap for Milestone Rewards',
       child: SizedBox(
         width: xpBarW,
         height: xpBarH,
@@ -714,7 +708,7 @@ class WorldHUD extends StatelessWidget {
                 child: ImageFiltered(
                   imageFilter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
                   child: Image.asset(
-                    'assets/ui/progress-bar.webp',
+                    'assets/ui/profileandexp.png',
                     fit: BoxFit.fill,
                     color: const Color(0x66000000),
                     colorBlendMode: BlendMode.srcIn,
@@ -724,41 +718,105 @@ class WorldHUD extends StatelessWidget {
             ),
             Positioned.fill(
               child: Image.asset(
-                'assets/ui/progress-bar.webp',
+                'assets/ui/profileandexp.png',
                 fit: BoxFit.fill,
                 filterQuality: FilterQuality.high,
               ),
             ),
+            // Profile Picture inside left circular frame
             Positioned(
-              left: xpBarW * 0.272 - circleSize / 2,
-              top: xpBarH * 0.485 - circleSize / 2,
-              width: circleSize,
-              height: circleSize,
+              left: xpBarW * 0.145 - avatarSize / 2,
+              top: xpBarH * 0.515 - avatarSize / 2,
+              width: avatarSize,
+              height: avatarSize,
+              child: PlayerAvatarWidget(
+                avatarUrl: game.playerAvatarUrl,
+                username: displayName,
+                size: avatarSize,
+                transparentWhenEmpty: true,
+              ),
+            ),
+            // Level Badge ("Lv." + level number)
+            Positioned(
+              left: xpBarW * 0.323 - levelBadgeSize / 2,
+              top: xpBarH * 0.415 - levelBadgeSize / 2,
+              width: levelBadgeSize,
+              height: levelBadgeSize,
               child: Center(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Lv.',
+                        style: TextStyle(
+                          color: const Color(0xFFFEF08A),
+                          fontSize: (11.5 * (xpBarH / 84.0)).clamp(7.0, 11.5),
+                          fontWeight: FontWeight.w900,
+                          fontFamily: 'Lilita One',
+                          height: 0.9,
+                          shadows: const [
+                            Shadow(
+                              color: Color(0xFF3B1404),
+                              offset: Offset(0, 1.5),
+                              blurRadius: 1,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        '${game.level}',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: (22.0 * (xpBarH / 84.0)).clamp(12.0, 22.0),
+                          fontWeight: FontWeight.w900,
+                          fontFamily: 'Lilita One',
+                          height: 0.95,
+                          shadows: const [
+                            Shadow(
+                              color: Color(0xFF3B1404),
+                              offset: Offset(0, 2),
+                              blurRadius: 1,
+                            ),
+                            Shadow(
+                              color: Color(0xCC000000),
+                              offset: Offset(0, 3),
+                              blurRadius: 4,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // Username inside top dark-brown pill
+            Positioned(
+              left: xpBarW * 0.408,
+              right: xpBarW * 0.088,
+              top: xpBarH * 0.24,
+              height: xpBarH * 0.30,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
                   child: Text(
-                    '${game.level}',
+                    displayName,
+                    maxLines: 1,
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: 38 * (xpBarH / 114.0),
+                      fontSize: (19.0 * (xpBarH / 84.0)).clamp(11.0, 19.0),
                       fontWeight: FontWeight.w900,
                       fontFamily: 'Lilita One',
+                      letterSpacing: 0.4,
                       shadows: const [
                         Shadow(
                           color: Color(0xFF3B1404),
-                          offset: Offset(0, 2.5),
+                          offset: Offset(0, 2),
                           blurRadius: 1,
-                        ),
-                        Shadow(
-                          color: Color(0xFF1F0A02),
-                          offset: Offset(0, 4),
-                          blurRadius: 1,
-                        ),
-                        Shadow(
-                          color: Color(0xCC000000),
-                          offset: Offset(0, 5),
-                          blurRadius: 7,
                         ),
                       ],
                     ),
@@ -766,13 +824,14 @@ class WorldHUD extends StatelessWidget {
                 ),
               ),
             ),
+            // XP Progress Bar inside bottom track
             Positioned(
-              left: xpBarW * 0.40,
-              right: xpBarW * 0.065,
-              top: xpBarH * 0.27,
-              bottom: xpBarH * 0.30,
+              left: xpBarW * 0.278,
+              right: xpBarW * 0.095,
+              top: xpBarH * 0.655,
+              bottom: xpBarH * 0.19,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(xpBarH * 0.10),
                 child: Stack(
                   alignment: Alignment.centerLeft,
                   children: [
@@ -780,13 +839,13 @@ class WorldHUD extends StatelessWidget {
                       widthFactor: xpPercent / 100.0,
                       heightFactor: 1.0,
                       child: Container(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(xpBarH * 0.10),
+                          gradient: const LinearGradient(
                             colors: [
                               Color(0xFFFFD700),
                               Color(0xFFF59E0B),
-                              Color(0xFFB45309),
-                              Color(0xFF78350F),
+                              Color(0xFFD97706),
                             ],
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
@@ -797,8 +856,7 @@ class WorldHUD extends StatelessWidget {
                     Positioned.fill(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 6),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
+                        child: Center(
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
@@ -806,20 +864,19 @@ class WorldHUD extends StatelessWidget {
                               style: TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w900,
-                                fontSize:
-                                    (15.5 * (xpBarH / 114.0)).clamp(9.0, 15.5),
+                                fontSize: (13.0 * (xpBarH / 84.0)).clamp(8.5, 13.0),
                                 fontFamily: 'Lilita One',
-                                letterSpacing: 0.5,
+                                letterSpacing: 0.4,
                                 shadows: const [
                                   Shadow(
                                     color: Color(0xFF3B1404),
-                                    offset: Offset(0, 2),
+                                    offset: Offset(0, 1.5),
                                     blurRadius: 1,
                                   ),
                                   Shadow(
                                     color: Colors.black,
-                                    offset: Offset(0, 3),
-                                    blurRadius: 5,
+                                    offset: Offset(0, 2),
+                                    blurRadius: 4,
                                   ),
                                 ],
                               ),
