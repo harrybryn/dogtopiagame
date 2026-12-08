@@ -538,68 +538,65 @@ class WorldHUD extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   if (selectedHab == null || !isCompact) ...[
-                    Padding(
-                      padding: EdgeInsets.only(bottom: 3.0 * buildScale),
-                      child: HoverScale(
-                        scale: 1.08,
-                        onTap: onOpenRanking,
-                        tooltip: 'Global Leaderboards',
-                        child: SizedBox(
-                          width: 138.0 * buildScale,
-                          height: 150.0 * buildScale,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Transform.translate(
-                                offset: const Offset(0, 4),
-                                child: ImageFiltered(
-                                  imageFilter:
-                                      ImageFilter.blur(sigmaX: 4, sigmaY: 4),
-                                  child: Image.asset(
-                                    'assets/ui/leaderboards.png',
-                                    width: 138.0 * buildScale,
-                                    height: 150.0 * buildScale,
-                                    fit: BoxFit.contain,
-                                    color: const Color(0x66000000),
-                                    colorBlendMode: BlendMode.srcIn,
-                                  ),
+                    HoverScale(
+                      scale: 1.08,
+                      onTap: onOpenRanking,
+                      tooltip: 'Global Leaderboards',
+                      child: SizedBox(
+                        width: 152.0 * buildScale,
+                        height: 174.0 * buildScale,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Transform.translate(
+                              offset: const Offset(0, 5),
+                              child: ImageFiltered(
+                                imageFilter:
+                                    ImageFilter.blur(sigmaX: 4.5, sigmaY: 4.5),
+                                child: Image.asset(
+                                  'assets/ui/leaderboards.png',
+                                  width: 152.0 * buildScale,
+                                  height: 174.0 * buildScale,
+                                  fit: BoxFit.contain,
+                                  color: const Color(0x66000000),
+                                  colorBlendMode: BlendMode.srcIn,
                                 ),
                               ),
-                              Image.asset(
-                                'assets/ui/leaderboards.png',
-                                width: 138.0 * buildScale,
-                                height: 150.0 * buildScale,
-                                fit: BoxFit.contain,
-                                filterQuality: FilterQuality.high,
-                              ),
-                              Positioned(
-                                top: (150.0 * buildScale) * 0.338 -
-                                    (10.5 * buildScale * 0.6),
-                                child: Text(
-                                  'RANKS',
-                                  style: TextStyle(
-                                    color: const Color(0xFF3B1404),
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 10.5 * buildScale,
-                                    fontFamily: 'Lilita One',
-                                    letterSpacing: 1.0,
-                                    shadows: const [
-                                      Shadow(
-                                        color: Color(0xE6FFFFFF),
-                                        offset: Offset(0, 1),
-                                        blurRadius: 1,
-                                      ),
-                                      Shadow(
-                                        color: Color(0x40000000),
-                                        offset: Offset(0, -0.5),
-                                        blurRadius: 1,
-                                      ),
-                                    ],
-                                  ),
+                            ),
+                            Image.asset(
+                              'assets/ui/leaderboards.png',
+                              width: 152.0 * buildScale,
+                              height: 174.0 * buildScale,
+                              fit: BoxFit.contain,
+                              filterQuality: FilterQuality.high,
+                            ),
+                            Positioned(
+                              top: (174.0 * buildScale) * 0.33 -
+                                  (14.5 * buildScale * 0.65),
+                              child: Text(
+                                'RANKS',
+                                style: TextStyle(
+                                  color: const Color(0xFF3B1404),
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 14.5 * buildScale,
+                                  fontFamily: 'Lilita One',
+                                  letterSpacing: 1.4,
+                                  shadows: const [
+                                    Shadow(
+                                      color: Color(0xE6FFFFFF),
+                                      offset: Offset(0, 1),
+                                      blurRadius: 1,
+                                    ),
+                                    Shadow(
+                                      color: Color(0x40000000),
+                                      offset: Offset(0, -0.5),
+                                      blurRadius: 1,
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -684,7 +681,7 @@ class WorldHUD extends StatelessWidget {
             left: 12,
             right: screenW >= 740
                 ? 12
-                : (isCompact ? 152.0 : (152.0 + 138.0 + 10.0)) * buildScale +
+                : (isCompact ? 152.0 : (152.0 + 152.0 + 10.0)) * buildScale +
                     28,
             child: Center(
               child: FittedBox(
