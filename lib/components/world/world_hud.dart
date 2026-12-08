@@ -676,10 +676,13 @@ class WorldHUD extends StatelessWidget {
         if (selectedHab != null && !selectedHab.underConstruction)
           Positioned(
             bottom: 16,
-            // Leave the bottom-right corner free for the Build & Leaderboard buttons
-            // so the action bar never sits underneath them.
+            // Center on the full screen when wide enough; only reserve the
+            // bottom-right corner on narrower screens so it never overlaps Build/Ranks.
             left: 12,
-            right: (isCompact ? 152.0 : (152.0 + 134.0 + 10.0)) * buildScale + 28,
+            right: screenW >= 920
+                ? 12
+                : (isCompact ? 152.0 : (152.0 + 134.0 + 10.0)) * buildScale +
+                    28,
             child: Center(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
