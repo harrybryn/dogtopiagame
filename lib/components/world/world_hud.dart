@@ -543,20 +543,20 @@ class WorldHUD extends StatelessWidget {
                       onTap: onOpenRanking,
                       tooltip: 'Global Leaderboards',
                       child: SizedBox(
-                        width: 152.0 * buildScale,
-                        height: 174.0 * buildScale,
+                        width: 118.0 * badgeScale,
+                        height: 124.0 * badgeScale,
                         child: Stack(
                           alignment: Alignment.center,
                           children: [
                             Transform.translate(
-                              offset: const Offset(0, 5),
+                              offset: const Offset(0, 4),
                               child: ImageFiltered(
                                 imageFilter:
-                                    ImageFilter.blur(sigmaX: 4.5, sigmaY: 4.5),
+                                    ImageFilter.blur(sigmaX: 4, sigmaY: 4),
                                 child: Image.asset(
                                   'assets/ui/leaderboards.png',
-                                  width: 152.0 * buildScale,
-                                  height: 174.0 * buildScale,
+                                  width: 118.0 * badgeScale,
+                                  height: 124.0 * badgeScale,
                                   fit: BoxFit.contain,
                                   color: const Color(0x66000000),
                                   colorBlendMode: BlendMode.srcIn,
@@ -565,22 +565,22 @@ class WorldHUD extends StatelessWidget {
                             ),
                             Image.asset(
                               'assets/ui/leaderboards.png',
-                              width: 152.0 * buildScale,
-                              height: 174.0 * buildScale,
+                              width: 118.0 * badgeScale,
+                              height: 124.0 * badgeScale,
                               fit: BoxFit.contain,
                               filterQuality: FilterQuality.high,
                             ),
                             Positioned(
-                              top: (174.0 * buildScale) * 0.365 -
-                                  (14.5 * buildScale * 0.65),
+                              top: (124.0 * badgeScale) * 0.365 -
+                                  (12.0 * badgeScale * 0.65),
                               child: Text(
                                 'RANKS',
                                 style: TextStyle(
                                   color: const Color(0xFF3B1404),
                                   fontWeight: FontWeight.w900,
-                                  fontSize: 14.5 * buildScale,
+                                  fontSize: 12.0 * badgeScale,
                                   fontFamily: 'Lilita One',
-                                  letterSpacing: 1.4,
+                                  letterSpacing: 1.1,
                                   shadows: const [
                                     Shadow(
                                       color: Color(0xE6FFFFFF),
@@ -681,8 +681,9 @@ class WorldHUD extends StatelessWidget {
             left: 12,
             right: screenW >= 740
                 ? 12
-                : (isCompact ? 152.0 : (152.0 + 152.0 + 10.0)) * buildScale +
-                    28,
+                : (isCompact
+                    ? 152.0 * buildScale + 28
+                    : 152.0 * buildScale + 118.0 * badgeScale + 38),
             child: Center(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
