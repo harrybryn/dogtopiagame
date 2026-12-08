@@ -136,149 +136,91 @@ class HabitatInfoDialog extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ── Left Column: Large Artwork + Summary + Companions ──
+          // ── Left Column: Large Artwork + Summary ──
           Expanded(
             flex: 4,
-            child: SingleChildScrollView(
-              child: Container(
-                padding: EdgeInsets.all(isCompact ? 10 : 14),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [
-                      Color(0xFFFFFFFF),
-                      Color(0xFFFFFBF2),
-                      Color(0xFFFAECD5),
-                    ],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                  borderRadius: BorderRadius.circular(16),
-                  border:
-                      Border.all(color: const Color(0xFF92400E), width: 1.6),
+            child: Container(
+              padding: EdgeInsets.all(isCompact ? 10 : 14),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [
+                    Color(0xFFFFFFFF),
+                    Color(0xFFFFFBF2),
+                    Color(0xFFFAECD5),
+                  ],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (catItem != null)
-                      Container(
-                        width: double.infinity,
-                        height: isCompact ? 96 : 150,
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFEF3C7),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: const Color(0xFFD97706),
-                            width: 1.2,
-                          ),
-                        ),
-                        child: Image.asset(
-                          catItem.assetImage,
-                          fit: BoxFit.contain,
-                          filterQuality: FilterQuality.high,
-                        ),
-                      ),
-                    SizedBox(height: isCompact ? 8 : 10),
-                    Text(
-                      habitat.name,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: const Color(0xFF3B1404),
-                        fontFamily: 'Lilita One',
-                        fontSize: isCompact ? 14.5 : 17,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      statusLabel,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Color(0xFFB45309),
-                        fontFamily: 'Fredoka',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      catItem?.element ?? 'Island Sanctuary',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Color(0xFF059669),
-                        fontFamily: 'Fredoka',
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    if (habitat.type == 'habitat') ...[
-                      const SizedBox(height: 10),
-                      const Text(
-                        'RESIDENT COMPANIONS',
-                        style: TextStyle(
-                          color: Color(0xFF78350F),
-                          fontFamily: 'Lilita One',
-                          fontSize: 11.5,
-                          letterSpacing: 0.4,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      if (habitat.dogs.isEmpty)
-                        const Text(
-                          'No dogs resident yet. Adopt a pup from the Shop!',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Color(0xFF78350F),
-                            fontFamily: 'Fredoka',
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        )
-                      else
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          alignment: WrapAlignment.center,
-                          children: habitat.dogs.map((dog) {
-                            return Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
+                borderRadius: BorderRadius.circular(16),
+                border:
+                    Border.all(color: const Color(0xFF92400E), width: 1.6),
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.center,
+                    child: SizedBox(
+                      width: constraints.maxWidth,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (catItem != null)
+                            Container(
+                              width: double.infinity,
+                              height: isCompact ? 110 : 165,
+                              padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(10),
+                                color: const Color(0xFFFEF3C7),
+                                borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
                                   color: const Color(0xFFD97706),
+                                  width: 1.2,
                                 ),
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.pets,
-                                    color: Colors.amber,
-                                    size: 13,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Flexible(
-                                    child: Text(
-                                      '${dog.name} • Lv.${dog.level}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Color(0xFF3B1404),
-                                        fontFamily: 'Lilita One',
-                                        fontSize: 11,
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                              child: Image.asset(
+                                catItem.assetImage,
+                                fit: BoxFit.contain,
+                                filterQuality: FilterQuality.high,
                               ),
-                            );
-                          }).toList(),
-                        ),
-                    ],
-                  ],
-                ),
+                            ),
+                          SizedBox(height: isCompact ? 8 : 12),
+                          Text(
+                            habitat.name,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: const Color(0xFF3B1404),
+                              fontFamily: 'Lilita One',
+                              fontSize: isCompact ? 15 : 18,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            statusLabel,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Color(0xFFB45309),
+                              fontFamily: 'Fredoka',
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            catItem?.element ?? 'Island Sanctuary',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Color(0xFF059669),
+                              fontFamily: 'Fredoka',
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
           ),
@@ -287,103 +229,113 @@ class HabitatInfoDialog extends StatelessWidget {
           // ── Right Column: Text-Based Dogtopia Story Description ──
           Expanded(
             flex: 6,
-            child: SingleChildScrollView(
-              child: Container(
-                padding: EdgeInsets.all(isCompact ? 12 : 16),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFFFFBF2), Color(0xFFFAECD5)],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                  borderRadius: BorderRadius.circular(16),
-                  border:
-                      Border.all(color: const Color(0xFF92400E), width: 1.6),
+            child: Container(
+              padding: EdgeInsets.all(isCompact ? 12 : 16),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFFFFBF2), Color(0xFFFAECD5)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'DOGTOPIA CHRONICLE',
-                      style: TextStyle(
-                        color: Color(0xFF78350F),
-                        fontFamily: 'Lilita One',
-                        fontSize: 13,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF3B1404),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        lore.chapterTag,
-                        style: const TextStyle(
-                          color: Color(0xFFFEF08A),
-                          fontFamily: 'Lilita One',
-                          fontSize: 10.5,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: isCompact ? 8 : 12),
-                    Text(
-                      lore.storyLore,
-                      style: TextStyle(
-                        color: const Color(0xFF3B1404),
-                        fontFamily: 'Fredoka',
-                        fontSize: isCompact ? 12 : 13.5,
-                        fontWeight: FontWeight.w600,
-                        height: 1.45,
-                      ),
-                    ),
-                    SizedBox(height: isCompact ? 10 : 14),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 11,
-                        vertical: 9,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFEF3C7),
-                        borderRadius: BorderRadius.circular(11),
-                        border: Border.all(
-                          color: const Color(0xFFD97706),
-                          width: 1.2,
-                        ),
-                      ),
-                      child: Row(
+                borderRadius: BorderRadius.circular(16),
+                border:
+                    Border.all(color: const Color(0xFF92400E), width: 1.6),
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.topLeft,
+                    child: SizedBox(
+                      width: constraints.maxWidth,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(
-                            Icons.auto_stories_rounded,
-                            size: 16,
-                            color: Color(0xFFB45309),
+                          const Text(
+                            'DOGTOPIA CHRONICLE',
+                            style: TextStyle(
+                              color: Color(0xFF78350F),
+                              fontFamily: 'Lilita One',
+                              fontSize: 13,
+                              letterSpacing: 0.5,
+                            ),
                           ),
-                          const SizedBox(width: 7),
-                          Expanded(
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF3B1404),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
                             child: Text(
-                              lore.sanctuaryRole,
-                              style: TextStyle(
-                                color: const Color(0xFF78350F),
-                                fontFamily: 'Fredoka',
-                                fontSize: isCompact ? 11.5 : 12.5,
-                                fontWeight: FontWeight.w700,
-                                height: 1.35,
+                              lore.chapterTag,
+                              style: const TextStyle(
+                                color: Color(0xFFFEF08A),
+                                fontFamily: 'Lilita One',
+                                fontSize: 10.5,
+                                letterSpacing: 0.5,
                               ),
+                            ),
+                          ),
+                          SizedBox(height: isCompact ? 8 : 12),
+                          Text(
+                            lore.storyLore,
+                            style: TextStyle(
+                              color: const Color(0xFF3B1404),
+                              fontFamily: 'Fredoka',
+                              fontSize: isCompact ? 12 : 13.5,
+                              fontWeight: FontWeight.w600,
+                              height: 1.45,
+                            ),
+                          ),
+                          SizedBox(height: isCompact ? 10 : 14),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 9,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFEF3C7),
+                              borderRadius: BorderRadius.circular(11),
+                              border: Border.all(
+                                color: const Color(0xFFD97706),
+                                width: 1.2,
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Icon(
+                                  Icons.auto_stories_rounded,
+                                  size: 16,
+                                  color: Color(0xFFB45309),
+                                ),
+                                const SizedBox(width: 7),
+                                Expanded(
+                                  child: Text(
+                                    lore.sanctuaryRole,
+                                    style: TextStyle(
+                                      color: const Color(0xFF78350F),
+                                      fontFamily: 'Fredoka',
+                                      fontSize: isCompact ? 11.5 : 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ],
-                ),
+                  );
+                },
               ),
             ),
           ),
