@@ -2,7 +2,24 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dogtopia/models/habitat_catalog.dart';
 import 'package:dogtopia/models/island_model.dart';
+import 'package:dogtopia/models/story_model.dart';
 import 'package:dogtopia/state/game_controller.dart';
+
+void _unlockStoryThroughChapter(GameController game, int chapterNumber) {
+  final json = game.toJson();
+  final completed = <String>{
+    ...(json['completedStoryChapterIds'] as List<dynamic>? ?? []).map(
+      (e) => e.toString(),
+    ),
+  };
+  for (final ch in StoryCatalog.chapters) {
+    if (ch.chapterNumber < chapterNumber) {
+      completed.add(ch.id);
+    }
+  }
+  json['completedStoryChapterIds'] = completed.toList();
+  game.loadFromJson(json);
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -32,6 +49,8 @@ void main() {
     expect(game.canHydratePark, isFalse);
     expect(game.hydrationCooldownRemainingSeconds, greaterThan(0));
 
+    expect(game.unlockIsland(IslandCatalog.desertIslandId), isFalse);
+    _unlockStoryThroughChapter(game, 2);
     expect(game.unlockIsland(IslandCatalog.desertIslandId), isTrue);
     game.switchIsland(IslandCatalog.desertIslandId);
     expect(game.canHydratePark, isTrue);
@@ -60,6 +79,8 @@ void main() {
     expect(game.placeHabitat(denItem, 8, 8), isTrue);
     expect(game.canPurchaseBuilding(denItem), isFalse);
 
+    expect(game.unlockIsland(IslandCatalog.desertIslandId), isFalse);
+    _unlockStoryThroughChapter(game, 2);
     expect(game.unlockIsland(IslandCatalog.desertIslandId), isTrue);
     game.switchIsland(IslandCatalog.desertIslandId);
     expect(game.canPurchaseBuilding(denItem), isTrue);
@@ -90,6 +111,8 @@ void main() {
       game.addCurrency(xp: 50000);
     }
 
+    expect(game.unlockIsland(IslandCatalog.legendaryIslandId), isFalse);
+    _unlockStoryThroughChapter(game, 6);
     expect(game.unlockIsland(IslandCatalog.legendaryIslandId), isTrue);
     game.switchIsland(IslandCatalog.legendaryIslandId);
 

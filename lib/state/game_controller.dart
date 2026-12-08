@@ -782,10 +782,16 @@ class GameController extends ChangeNotifier {
     return false;
   }
 
+  bool isIslandStoryUnlocked(String islandId) {
+    final chapter = StoryCatalog.chapterForIsland(islandId);
+    return isStoryChapterUnlocked(chapter);
+  }
+
   bool unlockIsland(String islandId) {
     if (_unlockedIslandIds.contains(islandId)) return false;
     final island = IslandCatalog.findById(islandId);
-    if (_level < island.requiredLevel ||
+    if (!isIslandStoryUnlocked(islandId) ||
+        _level < island.requiredLevel ||
         !canAfford(island.costCoins, island.costCrystals)) {
       SoundManager.instance.playSadWhimper();
       return false;

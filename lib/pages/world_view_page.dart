@@ -1526,6 +1526,9 @@ class _WorldViewPageState extends State<WorldViewPage>
       island.costCrystals,
     );
     final meetsLevel = widget.game.level >= island.requiredLevel;
+    final meetsStory = widget.game.isIslandStoryUnlocked(island.id);
+    final prevChapterNum =
+        StoryCatalog.chapterForIsland(island.id).chapterNumber - 1;
 
     return Positioned(
       left: left,
@@ -1539,6 +1542,14 @@ class _WorldViewPageState extends State<WorldViewPage>
           if (isUnlocked) {
             widget.game.switchIsland(island.id);
             _closeIslandOverview();
+            return;
+          }
+          if (!meetsStory) {
+            _showLotToast(
+              message:
+                  'Complete Chapter $prevChapterNum story missions first to unlock ${island.name}!',
+              isError: true,
+            );
             return;
           }
           if (!meetsLevel) {
@@ -1655,7 +1666,7 @@ class _WorldViewPageState extends State<WorldViewPage>
                           horizontal: 24, vertical: 10),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
-                          colors: meetsLevel && canAfford
+                          colors: meetsStory && meetsLevel && canAfford
                               ? const [Color(0xFF10B981), Color(0xFF047857)]
                               : const [Color(0xFF4B1E06), Color(0xFF260D02)],
                           begin: Alignment.topCenter,
@@ -1663,7 +1674,7 @@ class _WorldViewPageState extends State<WorldViewPage>
                         ),
                         borderRadius: BorderRadius.circular(24),
                         border: Border.all(
-                          color: meetsLevel && canAfford
+                          color: meetsStory && meetsLevel && canAfford
                               ? const Color(0xFFA7F3D0)
                               : const Color(0xFFFBBF24),
                           width: 2.5,
@@ -1677,9 +1688,11 @@ class _WorldViewPageState extends State<WorldViewPage>
                         ],
                       ),
                       child: Text(
-                        !meetsLevel
-                            ? 'UNLOCK AT LVL ${island.requiredLevel}'
-                            : 'UNLOCK · 🪙 ${island.costCoins}',
+                        !meetsStory
+                            ? 'COMPLETE CH. $prevChapterNum'
+                            : (!meetsLevel
+                                ? 'UNLOCK AT LVL ${island.requiredLevel}'
+                                : 'UNLOCK · 🪙 ${island.costCoins}'),
                         style: const TextStyle(
                           color: Colors.white,
                           fontFamily: 'Lilita One',
