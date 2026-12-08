@@ -1314,7 +1314,7 @@ class GameController extends ChangeNotifier {
 
   // ── Building Ownership Limits & Unique Restrictions ──
   int getBuildingOwnedCount(String catalogId) {
-    if (catalogId == 'breeding-den') {
+    if (catalogId == 'water-station') {
       return currentIslandHabitats
           .where((h) => h.habitatId == catalogId)
           .length;
@@ -1326,9 +1326,7 @@ class GameController extends ChangeNotifier {
     final item = HabitatCatalog.findById(catalogId);
     if (item != null && item.isUnique) return 1;
     if (catalogId == 'breeding-den') return 1;
-    if (catalogId == 'water-station') {
-      return _level >= 8 ? 2 : 1;
-    }
+    if (catalogId == 'water-station') return 1;
     if (catalogId == 'legendary-realm') {
       return _level >= 25 ? 2 : 1;
     }
@@ -1348,9 +1346,7 @@ class GameController extends ChangeNotifier {
     final item = HabitatCatalog.findById(catalogId);
     if (item != null && item.isUnique) return null;
     if (catalogId == 'breeding-den') return null;
-    if (catalogId == 'water-station') {
-      return _level < 8 ? 8 : null;
-    }
+    if (catalogId == 'water-station') return null;
     if (catalogId == 'legendary-realm') {
       return _level < 25 ? 25 : null;
     }
@@ -1689,7 +1685,15 @@ class GameController extends ChangeNotifier {
         (h) => h.islandId == targetIslandId && h.habitatId == 'breeding-den',
       );
       if (targetHasDen) {
-        return '${targetIsland.name} already has a Breeding Den (max 1 per island).';
+        return '${targetIsland.name} already has a Breeding Den.';
+      }
+    }
+    if (hab.habitatId == 'water-station') {
+      final targetHasWater = _placedHabitats.any(
+        (h) => h.islandId == targetIslandId && h.habitatId == 'water-station',
+      );
+      if (targetHasWater) {
+        return '${targetIsland.name} already has a Water Station (max 1 per island).';
       }
     }
 

@@ -76,16 +76,21 @@ void main() {
     }
 
     final denItem = HabitatCatalog.findById('breeding-den')!;
+    final waterItem = HabitatCatalog.findById('water-station')!;
     expect(game.placeHabitat(denItem, 8, 8), isTrue);
     expect(game.canPurchaseBuilding(denItem), isFalse);
+    expect(game.placeHabitat(waterItem, 5, 10), isTrue);
+    expect(game.canPurchaseBuilding(waterItem), isFalse);
 
     expect(game.unlockIsland(IslandCatalog.desertIslandId), isFalse);
     _unlockStoryThroughChapter(game, 2);
     expect(game.unlockIsland(IslandCatalog.desertIslandId), isTrue);
     game.switchIsland(IslandCatalog.desertIslandId);
-    expect(game.canPurchaseBuilding(denItem), isTrue);
-    expect(game.placeHabitat(denItem, 8, 8), isTrue);
+    // Breeding Den is 1 total globally (must be moved); Water Station is 1 per island.
     expect(game.canPurchaseBuilding(denItem), isFalse);
+    expect(game.canPurchaseBuilding(waterItem), isTrue);
+    expect(game.placeHabitat(waterItem, 5, 10), isTrue);
+    expect(game.canPurchaseBuilding(waterItem), isFalse);
 
     final oasisItem = HabitatCatalog.findById('desert-oasis')!;
     expect(game.placeHabitat(oasisItem, 12, 12), isTrue);

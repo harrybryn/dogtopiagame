@@ -1233,7 +1233,7 @@ class _DogBedPickerDialog extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               requiredBreedPrefix == null
-                  ? 'Note: Only eligible Adult (Lv.$minBreedingLevel+) dogs on $islandName appear here (max 1 Breeding Den per island).'
+                  ? 'Note: Only eligible Adult (Lv.$minBreedingLevel+) dogs on $islandName appear here. Move your Breeding Den to another island to breed there.'
                   : 'Showing compatible Adult (Lv.$minBreedingLevel+) $requiredBreedPrefix dogs on $islandName.',
               style: const TextStyle(
                 color: Color(0xFF78350F),

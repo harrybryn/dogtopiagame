@@ -364,6 +364,18 @@ class _WorldViewPageState extends State<WorldViewPage>
       );
       return;
     }
+    if (hab.habitatId == 'water-station' &&
+        widget.game.placedHabitats.any(
+          (h) =>
+              h.islandId == targetIslandId && h.habitatId == 'water-station',
+        )) {
+      final targetName = IslandCatalog.findById(targetIslandId).name;
+      _showLotToast(
+        message: '$targetName already has a Water Station (max 1 per island)!',
+        isError: true,
+      );
+      return;
+    }
     if (hab.habitatId == 'breeding-den' &&
         widget.game.placedHabitats.any(
           (h) => h.islandId == targetIslandId && h.habitatId == 'breeding-den',

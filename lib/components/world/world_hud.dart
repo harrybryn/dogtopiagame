@@ -1979,18 +1979,24 @@ class WorldHUD extends StatelessWidget {
                 for (final isl in otherIslands) ...[
                   Builder(
                     builder: (_) {
-                      final hasDenConflict =
-                          hab.habitatId == 'breeding-den' &&
-                          game.placedHabitats.any(
-                            (h) =>
-                                h.islandId == isl.id &&
-                                h.habitatId == 'breeding-den',
-                          );
+                      final hasIslandLimitConflict =
+                          (hab.habitatId == 'breeding-den' &&
+                              game.placedHabitats.any(
+                                (h) =>
+                                    h.islandId == isl.id &&
+                                    h.habitatId == 'breeding-den',
+                              )) ||
+                          (hab.habitatId == 'water-station' &&
+                              game.placedHabitats.any(
+                                (h) =>
+                                    h.islandId == isl.id &&
+                                    h.habitatId == 'water-station',
+                              ));
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: HoverScale(
-                          scale: hasDenConflict ? 1.0 : 1.03,
-                          onTap: hasDenConflict
+                          scale: hasIslandLimitConflict ? 1.0 : 1.03,
+                          onTap: hasIslandLimitConflict
                               ? null
                               : () {
                                   Navigator.of(ctx).pop();
@@ -2015,12 +2021,12 @@ class WorldHUD extends StatelessWidget {
                               vertical: 8,
                             ),
                             decoration: BoxDecoration(
-                              color: hasDenConflict
+                              color: hasIslandLimitConflict
                                   ? const Color(0xFF3F2312)
                                   : const Color(0xFF451A03),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: hasDenConflict
+                                color: hasIslandLimitConflict
                                     ? const Color(0x669CA3AF)
                                     : isl.themeColor,
                                 width: 1.6,
@@ -2031,7 +2037,8 @@ class WorldHUD extends StatelessWidget {
                                 ClipRRect(
                                   borderRadius: BorderRadius.circular(10),
                                   child: Opacity(
-                                    opacity: hasDenConflict ? 0.45 : 1.0,
+                                    opacity:
+                                        hasIslandLimitConflict ? 0.45 : 1.0,
                                     child: Image.asset(
                                       isl.surfaceAsset,
                                       width: 64,
@@ -2049,7 +2056,7 @@ class WorldHUD extends StatelessWidget {
                                       Text(
                                         isl.name,
                                         style: TextStyle(
-                                          color: hasDenConflict
+                                          color: hasIslandLimitConflict
                                               ? Colors.white54
                                               : const Color(0xFFFEF08A),
                                           fontFamily: 'Lilita One',
@@ -2057,11 +2064,11 @@ class WorldHUD extends StatelessWidget {
                                         ),
                                       ),
                                       Text(
-                                        hasDenConflict
-                                            ? 'Already has a Breeding Den (max 1)'
+                                        hasIslandLimitConflict
+                                            ? 'Already has a ${hab.name} (max 1 per island)'
                                             : 'Tap to place on ${isl.name}',
                                         style: TextStyle(
-                                          color: hasDenConflict
+                                          color: hasIslandLimitConflict
                                               ? const Color(0xFFFCA5A5)
                                               : const Color(0xFFFDE68A),
                                           fontFamily: 'Fredoka',
@@ -2073,10 +2080,10 @@ class WorldHUD extends StatelessWidget {
                                   ),
                                 ),
                                 Icon(
-                                  hasDenConflict
+                                  hasIslandLimitConflict
                                       ? Icons.block_rounded
                                       : Icons.arrow_forward_rounded,
-                                  color: hasDenConflict
+                                  color: hasIslandLimitConflict
                                       ? const Color(0xFFFCA5A5)
                                       : const Color(0xFF7DD3FC),
                                   size: 20,
