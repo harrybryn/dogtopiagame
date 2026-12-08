@@ -823,6 +823,27 @@ class _WorldViewPageState extends State<WorldViewPage>
                                                           ),
                                                   onCompleteClearingObstacle:
                                                       _handleCompleteClearingObstacle,
+                                                  onSpeedUpClearingObstacle:
+                                                      (id, cost) {
+                                                    final ok = widget.game
+                                                        .speedUpClearingObstacle(
+                                                          id,
+                                                          cost,
+                                                        );
+                                                    if (!ok) {
+                                                      _showLotToast(
+                                                        message:
+                                                            'Not enough Diamonds! Need $cost Diamonds to speed up.',
+                                                        isError: true,
+                                                      );
+                                                    } else {
+                                                      _showLotToast(
+                                                        message:
+                                                            'Clearing sped up! Obstacle removed!',
+                                                        isError: false,
+                                                      );
+                                                    }
+                                                  },
                                                   onUnlockLotExpansion: () =>
                                                       _showExpandLotDialogForLot(
                                                         widget

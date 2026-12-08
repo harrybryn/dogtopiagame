@@ -112,6 +112,8 @@ class WorldIsometricGrid extends StatefulWidget {
   final Function(ObstacleModel)? onSelectObstacle;
   final Function(String obstacleId)? onStartClearingObstacle;
   final Function(String obstacleId)? onCompleteClearingObstacle;
+  final Function(String obstacleId, int crystalsCost)?
+      onSpeedUpClearingObstacle;
   final VoidCallback? onUnlockLotExpansion;
   final Function(int lotNumber)? onUnlockLot;
 
@@ -149,6 +151,7 @@ class WorldIsometricGrid extends StatefulWidget {
     this.onSelectObstacle,
     this.onStartClearingObstacle,
     this.onCompleteClearingObstacle,
+    this.onSpeedUpClearingObstacle,
     this.onUnlockLotExpansion,
     this.onUnlockLot,
   });
@@ -1139,16 +1142,13 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
     );
   }
 
-  Widget _buildConstructionOverlay(HabitatModel hab) {
-    final remainingSeconds = max(
-      0,
-      (((hab.constructionEndsAt ?? 0) - _now) / 1000).ceil(),
-    );
-    if (remainingSeconds == 0) {
-      return const SizedBox.shrink();
-    }
-
-    final totalDuration = max(1, hab.constructionDuration);
+  Widget _buildTimedProgressOverlay({
+    required int remainingSeconds,
+    required int totalDuration,
+    required IconData icon,
+    required void Function(int speedUpCost) onSpeedUp,
+  }) {
+    final safeTotal = max(1, totalDuration);
     final hrs = remainingSeconds ~/ 3600;
     final mins = (remainingSeconds % 3600) ~/ 60;
     final secs = remainingSeconds % 60;
@@ -1163,16 +1163,7 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
             ? 5
             : (remainingSeconds <= 7200 ? 10 : 20));
 
-    final corners = getHabitatCorners(hab.col, hab.row, hab.sizeW, hab.sizeH);
-    final footprintW = corners.pRight.dx - corners.pLeft.dx;
-    final imgW = footprintW * 1.08;
-    final imgH = imgW * 0.666;
-    final imgX = corners.center.dx - imgW / 2;
-    final imgY = corners.pBottom.dy - imgH * 0.90;
-
-    return Positioned(
-      top: imgY - 68,
-      left: imgX + (imgW - 170) / 2,
+    return SizedBox(
       width: 170,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1198,8 +1189,7 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.construction_rounded,
-                        size: 12, color: Color(0xFFFEF08A)),
+                    Icon(icon, size: 12, color: const Color(0xFFFEF08A)),
                     const SizedBox(width: 4),
                     Text(
                       timeLabel,
@@ -1216,9 +1206,7 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
               ),
               HoverScale(
                 scale: 1.06,
-                onTap: () => (widget.onSpeedUpConstruction ??
-                        widget.onCompleteConstruction)
-                    ?.call(hab.id),
+                onTap: () => onSpeedUp(speedUpCost),
                 child: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -1270,12 +1258,42 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
             width: 170,
             height: 16,
             child: LoadingProgressBar(
-              progress: (((totalDuration - remainingSeconds) / totalDuration) *
-                      100)
+              progress: (((safeTotal - remainingSeconds) / safeTotal) * 100)
                   .clamp(0.0, 100.0),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildConstructionOverlay(HabitatModel hab) {
+    final remainingSeconds = max(
+      0,
+      (((hab.constructionEndsAt ?? 0) - _now) / 1000).ceil(),
+    );
+    if (remainingSeconds == 0) {
+      return const SizedBox.shrink();
+    }
+
+    final corners = getHabitatCorners(hab.col, hab.row, hab.sizeW, hab.sizeH);
+    final footprintW = corners.pRight.dx - corners.pLeft.dx;
+    final imgW = footprintW * 1.08;
+    final imgH = imgW * 0.666;
+    final imgX = corners.center.dx - imgW / 2;
+    final imgY = corners.pBottom.dy - imgH * 0.90;
+
+    return Positioned(
+      top: imgY - 68,
+      left: imgX + (imgW - 170) / 2,
+      width: 170,
+      child: _buildTimedProgressOverlay(
+        remainingSeconds: remainingSeconds,
+        totalDuration: hab.constructionDuration,
+        icon: Icons.construction_rounded,
+        onSpeedUp: (_) => (widget.onSpeedUpConstruction ??
+                widget.onCompleteConstruction)
+            ?.call(hab.id),
       ),
     );
   }
@@ -1641,85 +1659,18 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
                     ),
             ),
 
-            // ── Clearing Timer & Progress Bar (Real-time countdown) ──
+            // ── Clearing Timer & Progress Bar (Matches Construction Overlay + Speed Up) ──
             if (isClearing && !isClearingFinished)
               Positioned(
-                top: -55,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Timer Badge
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xEE2A1205),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: const Color(0xFFFBBF24),
-                          width: 1.2,
-                        ),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x66000000),
-                            blurRadius: 4,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.timer_outlined,
-                            color: Color(0xFFFBBF24),
-                            size: 12,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '00:${remainingSeconds.toString().padLeft(2, '0')}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontFamily: 'Lilita One',
-                              fontSize: 10.5,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-
-                    // Progress Bar (110px wide)
-                    SizedBox(
-                      width: 110,
-                      height: 10,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(5),
-                        child: Stack(
-                          children: [
-                            Container(color: const Color(0xCC000000)),
-                            FractionallySizedBox(
-                              widthFactor: progress,
-                              child: Container(
-                                decoration: const BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      Color(0xFF34D399),
-                                      Color(0xFF10B981),
-                                      Color(0xFF059669),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+                top: -58,
+                left: (imgW - 170) / 2,
+                width: 170,
+                child: _buildTimedProgressOverlay(
+                  remainingSeconds: remainingSeconds,
+                  totalDuration: obs.clearDuration,
+                  icon: Icons.cleaning_services_rounded,
+                  onSpeedUp: (cost) =>
+                      widget.onSpeedUpClearingObstacle?.call(obs.id, cost),
                 ),
               ),
 
