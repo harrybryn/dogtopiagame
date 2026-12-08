@@ -4,7 +4,7 @@ class HabitatModel {
   final String id;
   final String type; // 'habitat' | 'facility' | 'decor'
   final String habitatId; // e.g. 'garden-park', 'desert-oasis', 'breeding-den'
-  final String islandId; // e.g. 'meadow', 'desert'
+  String islandId; // e.g. 'meadow', 'desert'
   String name;
   int level;
   int col;

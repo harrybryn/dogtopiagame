@@ -165,6 +165,7 @@ class _BreedingPageState extends State<BreedingPage>
       context: context,
       builder: (ctx) => _DogBedPickerDialog(
         bedIndex: bedIndex,
+        islandName: widget.game.currentIsland.name,
         eligibleDogs: eligible,
         requiredBreedPrefix: otherPrefix,
         onSelectDog: (dog) {
@@ -1160,12 +1161,14 @@ class _HatchedPuppyResult {
 
 class _DogBedPickerDialog extends StatelessWidget {
   final int bedIndex;
+  final String islandName;
   final List<DogModel> eligibleDogs;
   final String? requiredBreedPrefix;
   final ValueChanged<DogModel> onSelectDog;
 
   const _DogBedPickerDialog({
     required this.bedIndex,
+    required this.islandName,
     required this.eligibleDogs,
     required this.requiredBreedPrefix,
     required this.onSelectDog,
@@ -1230,8 +1233,8 @@ class _DogBedPickerDialog extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               requiredBreedPrefix == null
-                  ? 'Only Adult (Lv.$minBreedingLevel+) dogs can breed.'
-                  : 'Showing compatible Adult (Lv.$minBreedingLevel+) $requiredBreedPrefix dogs.',
+                  ? 'Note: Only eligible Adult (Lv.$minBreedingLevel+) dogs on $islandName appear here (max 1 Breeding Den per island).'
+                  : 'Showing compatible Adult (Lv.$minBreedingLevel+) $requiredBreedPrefix dogs on $islandName.',
               style: const TextStyle(
                 color: Color(0xFF78350F),
                 fontFamily: 'Fredoka',

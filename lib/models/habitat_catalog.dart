@@ -317,7 +317,7 @@ class HabitatCatalog {
       name: 'Breeding Den',
       tagline: 'Discover secret dog hybrids',
       desc:
-          'Pair two adult dogs to hatch new pups! Unique sanctuary building (max 1).',
+          'Pair two adult dogs on this island to hatch new pups! Max 1 Breeding Den per island.',
       sizeW: 3,
       sizeH: 3,
       costCoins: 3500,

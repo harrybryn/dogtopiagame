@@ -1646,6 +1646,110 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Moves a generic item (facility or decor) to another unlocked island.
+  /// Returns `null` on success, or an error message if blocked.
+  String? moveItemToIsland(String habitatId, String targetIslandId) {
+    final hab = _placedHabitats.firstWhere(
+      (h) => h.id == habitatId,
+      orElse: () =>
+          HabitatModel(id: '', habitatId: '', name: '', col: 0, row: 0),
+    );
+    if (hab.id.isEmpty) return 'Item not found.';
+    if (hab.type == 'habitat') {
+      return 'Habitats belong to their own biome island.';
+    }
+    if (!isIslandUnlocked(targetIslandId)) {
+      return 'Unlock that island first!';
+    }
+    if (hab.islandId == targetIslandId) {
+      return 'Already on this island.';
+    }
+    final targetIsland = IslandCatalog.findById(targetIslandId);
+    if (hab.habitatId == 'breeding-den') {
+      if (_activeBreedingByIsland[hab.islandId] != null) {
+        return 'Finish or claim active breeding before moving this Breeding Den.';
+      }
+      final targetHasDen = _placedHabitats.any(
+        (h) => h.islandId == targetIslandId && h.habitatId == 'breeding-den',
+      );
+      if (targetHasDen) {
+        return '${targetIsland.name} already has a Breeding Den (max 1 per island).';
+      }
+    }
+
+    final spot = _findOpenSpotForIsland(targetIslandId, hab.sizeW, hab.sizeH);
+    if (spot == null) {
+      return 'No open space on ${targetIsland.name}!';
+    }
+
+    hab.islandId = targetIslandId;
+    hab.col = spot.c;
+    hab.row = spot.r;
+    _currentIslandId = targetIslandId;
+    _selectedHabitatId = hab.id;
+    SoundManager.instance.playBuild();
+    notifyListeners();
+    return null;
+  }
+
+  ({int c, int r})? _findOpenSpotForIsland(String islandId, int w, int h) {
+    const int cols = 26;
+    const int rows = 24;
+    final lot1 = isLotUnlockedForIsland(islandId, 1);
+    final lot2 = isLotUnlockedForIsland(islandId, 2);
+    final islandHabs = _placedHabitats.where((x) => x.islandId == islandId);
+    final islandObs = obstaclesForIsland(islandId);
+
+    bool isBuildable(int c, int r) {
+      if (c < 0 || c >= cols || r < 0 || r >= rows) return false;
+      if (c + r <= 2 || c + r >= 46 || r - c >= 21 || c - r >= 23) {
+        return false;
+      }
+      if (r < 11) {
+        if (c < 13 && !lot1) return false;
+        if (c >= 13 && !lot2) return false;
+      }
+      for (final other in islandHabs) {
+        if (c >= other.col &&
+            c < other.col + other.sizeW &&
+            r >= other.row &&
+            r < other.row + other.sizeH) {
+          return false;
+        }
+      }
+      for (final obs in islandObs) {
+        if (c >= obs.col &&
+            c < obs.col + obs.sizeW &&
+            r >= obs.row &&
+            r < obs.row + obs.sizeH) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    ({int c, int r})? best;
+    int bestDist = 1 << 30;
+    for (int c = 0; c <= cols - w; c++) {
+      for (int r = 0; r <= rows - h; r++) {
+        bool ok = true;
+        for (int dc = 0; dc < w && ok; dc++) {
+          for (int dr = 0; dr < h && ok; dr++) {
+            if (!isBuildable(c + dc, r + dr)) ok = false;
+          }
+        }
+        if (ok) {
+          final dist = (c - 11) * (c - 11) + (r - 12) * (r - 12);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = (c: c, r: r);
+          }
+        }
+      }
+    }
+    return best;
+  }
+
   void completeConstruction(String habitatId) {
     for (final h in _placedHabitats) {
       if (h.id == habitatId) {

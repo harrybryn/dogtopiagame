@@ -7,6 +7,7 @@ import '../../models/dog_model.dart';
 import '../../models/dog_evolution.dart';
 import '../common/hover_scale.dart';
 import '../../models/walkthrough_step.dart';
+import '../../models/island_model.dart';
 import '../../models/story_model.dart';
 import '../../services/social_service.dart';
 import '../../services/update_notice_service.dart';
@@ -1775,6 +1776,62 @@ class WorldHUD extends StatelessWidget {
                             ],
                           ),
                         ),
+                        if (hab.type != 'habitat' &&
+                            game.unlockedIslandIds.length > 1) ...[
+                          const SizedBox(width: 12),
+                          HoverScale(
+                            scale: 1.08,
+                            onTap: () =>
+                                _showMoveToIslandDialog(context, hab),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Color(0xFF0EA5E9),
+                                        Color(0xFF0369A1),
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                      color: const Color(0xFFBAE6FD),
+                                      width: 1.5,
+                                    ),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Color(0x66000000),
+                                        blurRadius: 6,
+                                        offset: Offset(0, 3),
+                                      ),
+                                    ],
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: const Icon(
+                                    Icons.flight_takeoff_rounded,
+                                    color: Colors.white,
+                                    size: 24,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                const Text(
+                                  'ISLAND',
+                                  style: TextStyle(
+                                    fontFamily: 'Lilita One',
+                                    fontSize: 10,
+                                    color: Color(0xFFBAE6FD),
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ],
@@ -1813,6 +1870,174 @@ class WorldHUD extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  void _showMoveToIslandDialog(BuildContext context, HabitatModel hab) {
+    final otherIslands = IslandCatalog.islands
+        .where(
+          (isl) =>
+              isl.id != hab.islandId && game.isIslandUnlocked(isl.id),
+        )
+        .toList();
+    if (otherIslands.isEmpty) return;
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: AlertDialog(
+            insetPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            backgroundColor: const Color(0xFF2A1205),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+              side: const BorderSide(color: Color(0xFFFBBF24), width: 2.2),
+            ),
+            title: Row(
+              children: [
+                const Icon(
+                  Icons.flight_takeoff_rounded,
+                  color: Color(0xFF7DD3FC),
+                  size: 22,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'MOVE ${hab.name.toUpperCase()}',
+                    style: const TextStyle(
+                      color: Color(0xFFFEF08A),
+                      fontFamily: 'Lilita One',
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Choose an unlocked island:',
+                  style: TextStyle(
+                    color: Color(0xFFFEF3C7),
+                    fontFamily: 'Fredoka',
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12.5,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                for (final isl in otherIslands) ...[
+                  Builder(
+                    builder: (_) {
+                      final hasDenConflict =
+                          hab.habitatId == 'breeding-den' &&
+                          game.placedHabitats.any(
+                            (h) =>
+                                h.islandId == isl.id &&
+                                h.habitatId == 'breeding-den',
+                          );
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: HoverScale(
+                          scale: hasDenConflict ? 1.0 : 1.03,
+                          onTap: hasDenConflict
+                              ? null
+                              : () {
+                                  final err = game.moveItemToIsland(
+                                    hab.id,
+                                    isl.id,
+                                  );
+                                  Navigator.of(ctx).pop();
+                                  if (err != null && context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text(err)),
+                                    );
+                                  }
+                                },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: hasDenConflict
+                                  ? const Color(0xFF3F2312)
+                                  : const Color(0xFF451A03),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: hasDenConflict
+                                    ? const Color(0x669CA3AF)
+                                    : isl.themeColor,
+                                width: 1.6,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        isl.name,
+                                        style: TextStyle(
+                                          color: hasDenConflict
+                                              ? Colors.white54
+                                              : const Color(0xFFFEF08A),
+                                          fontFamily: 'Lilita One',
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                      if (hasDenConflict)
+                                        const Text(
+                                          'Already has a Breeding Den (max 1 per island)',
+                                          style: TextStyle(
+                                            color: Color(0xFFFCA5A5),
+                                            fontFamily: 'Fredoka',
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(
+                                  hasDenConflict
+                                      ? Icons.block_rounded
+                                      : Icons.arrow_forward_rounded,
+                                  color: hasDenConflict
+                                      ? const Color(0xFFFCA5A5)
+                                      : const Color(0xFF7DD3FC),
+                                  size: 20,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text(
+                  'CANCEL',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontFamily: 'Lilita One',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
