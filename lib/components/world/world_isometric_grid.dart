@@ -1667,7 +1667,7 @@ class _WorldIsometricGridState extends State<WorldIsometricGrid>
                 width: 170,
                 child: _buildTimedProgressOverlay(
                   remainingSeconds: remainingSeconds,
-                  totalDuration: obs.clearDuration,
+                  totalDuration: obs.clearDuration.toInt(),
                   icon: Icons.cleaning_services_rounded,
                   onSpeedUp: (cost) =>
                       widget.onSpeedUpClearingObstacle?.call(obs.id, cost),
