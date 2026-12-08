@@ -2351,11 +2351,10 @@ class GameController extends ChangeNotifier {
             ? 1
             : 0;
       case StoryObjectiveType.raiseDogStage:
-        return _placedHabitats
-                .expand((h) => h.dogs)
-                .any((d) => d.level >= obj.targetValue)
-            ? 1
-            : 0;
+        final highestLevel = _placedHabitats
+            .expand((h) => h.dogs)
+            .fold<int>(0, (best, d) => max(best, d.level));
+        return min(obj.targetValue, highestLevel);
       case StoryObjectiveType.playerLevel:
         return min(obj.targetValue, _level);
     }
